@@ -23,21 +23,21 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * /shtempfly give|remove|set|giveall|check|reload|migrate (et netimport avec SHNetwork)
+ * /shtempfly give|remove|set|giveall|check|reload (et netimport avec SHNetwork)
  */
 public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     public static final List<String> SUB_COMMANDS =
-        List.of("give", "remove", "set", "giveall", "check", "reload", "migrate");
+        List.of("give", "remove", "set", "giveall", "check", "reload");
 
     /**
      * Mode réseau : netimport copie le SQLite local dans la base partagée.
      */
     private static final List<String> NETWORK_SUB_COMMANDS =
-        List.of("give", "remove", "set", "giveall", "check", "reload", "migrate", "netimport");
+        List.of("give", "remove", "set", "giveall", "check", "reload", "netimport");
 
     /**
-     * Tous les mots reconnus (alias de l'ancien TempFly compris) et la sous-commande à laquelle ils mènent.
+     * Tous les mots reconnus (anciens noms compris : add, take, addall, look) et la sous-commande à laquelle ils mènent.
      * Le droit de chacune est shtempfly.admin.&lt;sous-commande&gt;.
      */
     private static final Map<String, String> WORDS = Map.ofEntries(
@@ -47,7 +47,6 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         Map.entry("giveall", "giveall"), Map.entry("addall", "giveall"),
         Map.entry("check", "check"), Map.entry("look", "check"),
         Map.entry("reload", "reload"),
-        Map.entry("migrate", "migrate"), Map.entry("import", "migrate"),
         Map.entry("netimport", "netimport"));
 
     private static final String ADMIN_PERMISSION = "shtempfly.admin";
@@ -126,7 +125,6 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             case "giveall" -> giveAll(sender, args);
             case "check" -> check(sender, args);
             case "reload" -> plugin.reload(sender);
-            case "migrate" -> plugin.runMigration(sender);
             case "netimport" -> plugin.runNetworkImport(sender);
             default -> usage(sender);
         }
@@ -335,8 +333,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     }
 
     /**
-     * L'ancien TempFly separait la quantite de son unite ("/tf give Cry 30 minutes").
-     * On accepte donc les deux ecritures : "30m" et "30 m".
+     * La quantite peut etre separee de son unite ("/tf give Cry 30 minutes").
+     * On accepte les deux ecritures : "30m" et "30 m".
      */
     private static String timeArgument(String[] args, int index) {
         if (args.length > index + 1) {

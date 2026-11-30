@@ -371,24 +371,6 @@ public final class NetworkFlyStorage implements FlyStore, Listener {
 
     // ------------------------------------------------------------------ importation
 
-    /** L'ancien TempFly se reprend dans la base partagée comme dans SQLite : sans rien écraser. */
-    @Override
-    public CompletableFuture<Integer> importLegacy(Map<UUID, Double> times) {
-        CompletableFuture<Integer> done = new CompletableFuture<>();
-        long now = System.currentTimeMillis();
-        List<FlyRow> rows = new ArrayList<>(times.size());
-        times.forEach((uuid, time) -> rows.add(new FlyRow(uuid, null, Math.max(0D, time), true, now, false)));
-        submit(() -> {
-            try {
-                done.complete(db.importRows(rows)[0]);
-            } catch (SQLException e) {
-                plugin.getLogger().log(Level.SEVERE, "Echec de l'import : " + e.getMessage());
-                done.complete(0);
-            }
-        });
-        return done;
-    }
-
     /**
      * Copie les joueurs du SQLite local (data.db) dans la base partagée, sans toucher à ceux qui y ont déjà une ligne.
      * {@code done} reçoit {importés, déjà présents} sur le fil principal, ou null si la lecture ou la base a refusé.
@@ -405,17 +387,6 @@ public final class NetworkFlyStorage implements FlyStore, Listener {
             int[] finalResult = result;
             toMain(() -> done.accept(finalResult));
         });
-    }
-
-    // L'ancien TempFly ne se reprend pas tout seul au démarrage : l'importation du SQLite local (netimport) est un geste manuel.
-    @Override
-    public CompletableFuture<Boolean> metaFlag(String key) {
-        return CompletableFuture.completedFuture(true);
-    }
-
-    @Override
-    public void setMetaFlag(String key, String value) {
-        // rien à retenir : voir metaFlag
     }
 
     // ------------------------------------------------------------------ fils

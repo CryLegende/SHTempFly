@@ -6,7 +6,6 @@ import org.Cry_Legende.sHTempFly.config.Messages;
 import org.Cry_Legende.sHTempFly.config.PluginConfig;
 import org.Cry_Legende.sHTempFly.data.FlyStorage;
 import org.Cry_Legende.sHTempFly.data.FlyStore;
-import org.Cry_Legende.sHTempFly.data.LegacyImporter;
 import org.Cry_Legende.sHTempFly.display.DisplayService;
 import org.Cry_Legende.sHTempFly.fly.FlyListener;
 import org.Cry_Legende.sHTempFly.fly.FlyManager;
@@ -90,8 +89,6 @@ public final class SHTempFly extends JavaPlugin {
             network.start(player -> flyManager.handleQuit(player));
         }
         flyManager.start();
-
-        autoImport();
     }
 
     @Override
@@ -149,18 +146,6 @@ public final class SHTempFly extends JavaPlugin {
         for (Player player : Bukkit.getOnlinePlayers()) {
             flyManager.refresh(player);
         }
-    }
-
-    public void runMigration(CommandSender sender) {
-        File file = new File(config.legacyDataFile());
-        new LegacyImporter(this).importFrom(file, imported -> {
-            if (imported < 0) {
-                messages.send(sender, "admin.migrate-missing", "{ARG}", file.getPath());
-                return;
-            }
-            storage.setMetaFlag(LegacyImporter.META_KEY, String.valueOf(System.currentTimeMillis()));
-            messages.send(sender, "admin.migrated", "{AMOUNT}", String.valueOf(imported));
-        });
     }
 
     public PluginConfig config() {
@@ -254,28 +239,6 @@ public final class SHTempFly extends JavaPlugin {
             messages.send(sender, "admin.netimport-done",
                 "{AMOUNT}", String.valueOf(result[0]), "{PRESENT}", String.valueOf(result[1]));
         });
-    }
-
-    private void autoImport() {
-        if (!config.autoImport()) {
-            return;
-        }
-        storage.metaFlag(LegacyImporter.META_KEY).thenAccept(alreadyDone ->
-            Bukkit.getScheduler().runTask(this, () -> {
-                if (alreadyDone || !isEnabled()) {
-                    return;
-                }
-                File file = new File(config.legacyDataFile());
-                if (!file.isFile()) {
-                    storage.setMetaFlag(LegacyImporter.META_KEY, "no-legacy-data");
-                    return;
-                }
-                getLogger().info("Import de l'ancien TempFly depuis " + file.getPath() + "...");
-                new LegacyImporter(this).importFrom(file, imported -> {
-                    storage.setMetaFlag(LegacyImporter.META_KEY, String.valueOf(System.currentTimeMillis()));
-                    getLogger().info("Import termine : " + imported + " joueurs.");
-                });
-            }));
     }
 
     private void setupSkyblock() {

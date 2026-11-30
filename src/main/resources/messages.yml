@@ -85,8 +85,6 @@ boss-bar-unlimited: '&fFly &8• &eIllimité'
 
 admin:
   reloaded: '&7&l« &a&lSH &8&l» &7Configuration rechargée.'
-  migrated: '&7&l« &a&lSH &8&l» &7Import terminé : &e{AMOUNT} &7joueurs importés.'
-  migrate-missing: '&7&l« &c&lSH &8&l» &7Fichier introuvable : &f{ARG}'
   # /shtempfly sans argument, ou avec une sous-commande inconnue ou mal formée.
   # {SUBCOMMANDS} : les sous-commandes que l'expéditeur a le droit d'utiliser
   usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtempfly &7<&e{SUBCOMMANDS}&7>'

@@ -25,7 +25,6 @@
 #  /shtempfly check <joueur>            Consulte un joueur    (alias : look)
 #  /shtempfly reload                    Recharge config + messages (un fichier illisible ne change rien ;
 #                                       general.override-commands et la section reseau demandent un redémarrage)
-#  /shtempfly migrate                   Importe l'ancien TempFly (alias : import)
 #  /shtempfly netimport                 Avec SHNetwork : copie les joueurs de data.db (SQLite de ce serveur) dans la
 #                                       base du réseau, sans rien écraser (voir la section 'reseau' en bas du fichier)
 #  Alias : /shtf  /flyadmin
@@ -35,7 +34,7 @@
 #  Depuis la console, give, remove et set ne répondent qu'en cas d'erreur.
 #
 #  Les sous-commandes d'administration marchent aussi sur /fly et ses alias
-#  (compatibilité ancien plugin) : "/tf give <joueur> <temps>" fonctionne.
+#  (compatibilité des commandes déjà configurées) : "/tf give <joueur> <temps>" fonctionne.
 #  Sans argument ou avec une sous-commande inconnue, /shtempfly affiche une ligne d'usage qui ne liste que les
 #  sous-commandes permises à l'expéditeur.
 #  Formats de durée acceptés : 30m · 2h · 1j12h · 3600 (secondes) · "30 minutes"
@@ -55,7 +54,6 @@
 #  shtempfly.admin.giveall   giveall (addall)
 #  shtempfly.admin.check     check (look) : "/tfly check <joueur>", pour les modérateurs
 #  shtempfly.admin.reload    reload
-#  shtempfly.admin.migrate   migrate (import)
 #  shtempfly.admin.netimport netimport
 #
 #  Aucune permission n'est nécessaire pour /fly : un joueur sans temps et sans
@@ -79,7 +77,7 @@ general:
   # Intervalle de sauvegarde automatique en base (secondes). -1 pour désactiver.
   autosave-interval: 300
   # Reprend /fly, /tf, /tfly, /tempfly et /shtempfly aux autres plugins qui les
-  # auraient enregistrés avant (Essentials, ancien TempFly...).
+  # auraient enregistrés avant (Essentials...).
   # L'autre plugin reste joignable via son préfixe, par exemple /essentials:fly.
   override-commands: true
 
@@ -237,13 +235,6 @@ display:
     # Le temps de vol continue de s'écouler selon la section 'timer', barre affichée ou non.
     worlds:
       - 'SuperiorWorld'
-
-migration:
-  # Import automatique de l'ancien plugin TempFly au premier démarrage.
-  # Cherche le fichier ci-dessous, importe les temps, puis ne le refait plus jamais.
-  # Peut aussi être relancé manuellement avec /shtempfly migrate.
-  auto-import: true
-  legacy-data-file: 'plugins/TempFly/data.yml'
 
 # Mode réseau. Actif seulement si SHNetwork est installé et 'actif' vaut true : le temps de vol, le fly activé et le
 # statut illimité de chaque joueur sont alors dans la base partagée (table shtempfly) au lieu de data.db. Ils sont lus à

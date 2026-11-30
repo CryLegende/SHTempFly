@@ -34,7 +34,7 @@ Avec **SHNetwork** installé (et `reseau.actif: true`, valeur par défaut), plus
 - un joueur jamais venu sur ce serveur se retrouve par son pseudo dans la base ;
 - les joueurs de `data.db` se copient une fois avec `/shtempfly netimport` (rien n'est écrasé, la commande peut être relancée).
 
-Sans SHNetwork, ou sans les clés `reseau` dans la configuration, le plugin se comporte comme avant : `data.db`. Si la base est injoignable au démarrage, il reste en mode local. La table se crée toute seule, ou à la main avec `sql/schema.sql`.
+Sans SHNetwork, ou sans les clés `reseau` dans la configuration, le plugin garde les données dans `data.db`. Si la base est injoignable au démarrage, il reste en mode local. La table se crée toute seule, ou à la main avec `sql/schema.sql`.
 
 ## Commandes
 
@@ -45,7 +45,6 @@ Sans SHNetwork, ou sans les clés `reseau` dans la configuration, le plugin se c
 | `/shtempfly giveall <temps>` | `/shtf`, `/flyadmin` | Ajoute du temps à tous les joueurs (ancien nom `addall`). | `shtempfly.admin.giveall` |
 | `/shtempfly check <joueur>` | `/shtf`, `/flyadmin` | Consulte le temps de fly d'un joueur (ancien nom `look`). | `shtempfly.admin.check` |
 | `/shtempfly reload` | `/shtf`, `/flyadmin` | Recharge `config.yml` et `messages.yml` (un fichier illisible ne change rien). | `shtempfly.admin.reload` |
-| `/shtempfly migrate` | `/shtf`, `/flyadmin` | Importe l'ancien TempFly (ancien nom `import`). | `shtempfly.admin.migrate` |
 | `/shtempfly netimport` | `/shtf`, `/flyadmin` | Mode réseau : copie `data.db` dans la base du réseau. | `shtempfly.admin.netimport` |
 
 ## Permissions
@@ -56,8 +55,13 @@ Sans SHNetwork, ou sans les clés `reseau` dans la configuration, le plugin se c
 | `shtempfly.fly.others` | Active / désactive le fly d'un autre joueur. | `op` |
 | `shtempfly.bypass` | Ignore toutes les restrictions de zone. | `op` |
 | `shtempfly.admin` | Toutes les sous-commandes de `/shtempfly` et de `/fly` (parent des nœuds `shtempfly.admin.*`). | `op` |
-| `shtempfly.admin.give`, `.remove`, `.set`, `.giveall`, `.reload`, `.migrate`, `.netimport` | Une par sous-commande du même nom. | `op` |
+| `shtempfly.admin.give` | `/shtempfly give` (ancien nom `add`). | `op` |
+| `shtempfly.admin.remove` | `/shtempfly remove` (ancien nom `take`). | `op` |
+| `shtempfly.admin.set` | `/shtempfly set`. | `op` |
+| `shtempfly.admin.giveall` | `/shtempfly giveall` (ancien nom `addall`). | `op` |
 | `shtempfly.admin.check` | Seulement `check` (`/tfly check <joueur>`), pour les modérateurs. | `op` |
+| `shtempfly.admin.reload` | `/shtempfly reload`. | `op` |
+| `shtempfly.admin.netimport` | `/shtempfly netimport` (mode réseau). | `op` |
 
 ## Configuration
 

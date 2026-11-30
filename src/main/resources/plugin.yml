@@ -8,7 +8,7 @@ softdepend:
   - WorldGuard
   - PlaceholderAPI
   - SuperiorSkyblock2
-  # Facultatif : sans lui, le temps de vol reste dans le SQLite du serveur comme avant.
+  # Facultatif : sans lui, le temps de vol reste dans le SQLite du serveur.
   - SHNetwork
 # Chargées par Paper dans le classloader du plugin : le serveur n'embarque que les pilotes MySQL et SQLite.
 # HikariCP et le pilote MariaDB ne servent qu'au mode réseau (temps de vol en MariaDB).
@@ -21,13 +21,12 @@ commands:
   fly:
     description: Active / désactive le fly, ou affiche le temps restant.
     usage: /fly [on|off|time] [joueur]
-    # tf et tempfly reprennent les alias de l'ancien plugin : les commandes
-    # de type "/tf give <joueur> <temps>" configurées dans les plugins de
-    # votes / boxes / quêtes continuent donc de fonctionner sans rien changer.
+    # tf et tempfly restent des alias : les commandes de type "/tf give <joueur> <temps>"
+    # configurées dans les plugins de votes / boxes / quêtes fonctionnent.
     aliases: [tf, tfly, tempfly]
   shtempfly:
     description: Commandes d'administration du fly.
-    usage: /shtempfly <give|set|remove|giveall|check|reload|migrate>
+    usage: /shtempfly <give|set|remove|giveall|check|reload>
     aliases: [shtf, flyadmin]
 
 permissions:
@@ -41,7 +40,7 @@ permissions:
     description: Ignore toutes les restrictions de zone.
     default: op
   shtempfly.admin:
-    description: Toutes les sous-commandes de /shtempfly et de /fly (give, remove, set, giveall, check, reload, migrate, netimport).
+    description: Toutes les sous-commandes de /shtempfly et de /fly (give, remove, set, giveall, check, reload, netimport).
     default: op
     children:
       shtempfly.admin.give: true
@@ -50,7 +49,6 @@ permissions:
       shtempfly.admin.giveall: true
       shtempfly.admin.check: true
       shtempfly.admin.reload: true
-      shtempfly.admin.migrate: true
       shtempfly.admin.netimport: true
   shtempfly.admin.give:
     description: Ajouter du temps de fly à un joueur (/shtempfly give, ancien nom add).
@@ -69,9 +67,6 @@ permissions:
     default: op
   shtempfly.admin.reload:
     description: Recharger config.yml et messages.yml (/shtempfly reload).
-    default: op
-  shtempfly.admin.migrate:
-    description: Importer l'ancien TempFly (/shtempfly migrate, ancien nom import).
     default: op
   shtempfly.admin.netimport:
     description: Mode réseau, copier data.db dans la base du réseau (/shtempfly netimport).

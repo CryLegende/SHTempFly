@@ -1,7 +1,6 @@
 package org.Cry_Legende.sHTempFly.data;
 
 import java.util.Collection;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -47,15 +46,6 @@ public interface FlyStore {
      * Temps d'un joueur hors ligne, ou null si la lecture a échoué (mode réseau : base injoignable).
      */
     CompletableFuture<Double> readTime(UUID uuid);
-
-    /**
-     * Import de masse : n'écrase jamais un joueur déjà présent.
-     */
-    CompletableFuture<Integer> importLegacy(Map<UUID, Double> times);
-
-    CompletableFuture<Boolean> metaFlag(String key);
-
-    void setMetaFlag(String key, String value);
 
     void close();
 }

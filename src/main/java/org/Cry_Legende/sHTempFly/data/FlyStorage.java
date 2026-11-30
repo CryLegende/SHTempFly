@@ -12,7 +12,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -266,73 +265,6 @@ public final class FlyStorage implements FlyStore {
                 return 0D;
             }
         }, io);
-    }
-
-    /**
-     * Import de masse : n'ecrase jamais un joueur deja present.
-     */
-    @Override
-    public CompletableFuture<Integer> importLegacy(Map<UUID, Double> times) {
-        return CompletableFuture.supplyAsync(() -> {
-            int imported = 0;
-            try {
-                connection.setAutoCommit(false);
-                try (PreparedStatement statement = connection.prepareStatement(
-                    "INSERT OR IGNORE INTO fly_users (uuid, name, time, fly_enabled, last_seen) "
-                        + "VALUES (?, NULL, ?, 1, ?)")) {
-                    long now = System.currentTimeMillis();
-                    for (Map.Entry<UUID, Double> entry : times.entrySet()) {
-                        statement.setString(1, entry.getKey().toString());
-                        statement.setDouble(2, Math.max(0D, entry.getValue()));
-                        statement.setLong(3, now);
-                        statement.addBatch();
-                        imported++;
-                    }
-                    statement.executeBatch();
-                }
-                connection.commit();
-            } catch (SQLException ex) {
-                plugin.getLogger().log(Level.SEVERE, "Echec de l'import", ex);
-                imported = 0;
-            } finally {
-                try {
-                    connection.setAutoCommit(true);
-                } catch (SQLException ignored) {
-                    // ignore
-                }
-            }
-            return imported;
-        }, io);
-    }
-
-    @Override
-    public CompletableFuture<Boolean> metaFlag(String key) {
-        return CompletableFuture.supplyAsync(() -> {
-            try (PreparedStatement statement = connection.prepareStatement("SELECT v FROM meta WHERE k = ?")) {
-                statement.setString(1, key);
-                try (ResultSet result = statement.executeQuery()) {
-                    return result.next();
-                }
-            } catch (SQLException ex) {
-                plugin.getLogger().log(Level.SEVERE, "Echec de la lecture de meta." + key, ex);
-                return true;
-            }
-        }, io);
-    }
-
-    @Override
-    public void setMetaFlag(String key, String value) {
-        io.execute(() -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = ?")) {
-                statement.setString(1, key);
-                statement.setString(2, value);
-                statement.setString(3, value);
-                statement.executeUpdate();
-            } catch (SQLException ex) {
-                plugin.getLogger().log(Level.SEVERE, "Echec de l'ecriture de meta." + key, ex);
-            }
-        });
     }
 
     @Override

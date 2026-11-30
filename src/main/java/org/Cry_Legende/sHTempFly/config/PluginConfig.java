@@ -83,9 +83,6 @@ public final class PluginConfig {
     private boolean bossBarShowUnlimited;
     private Set<String> bossBarWorlds = Set.of();
 
-    private boolean autoImport = true;
-    private String legacyDataFile = "plugins/TempFly/data.yml";
-
     public PluginConfig(SHTempFly plugin) {
         this.plugin = plugin;
     }
@@ -176,9 +173,6 @@ public final class PluginConfig {
         Set<String> barWorlds = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         barWorlds.addAll(config.getStringList("display.boss-bar.worlds"));
         bossBarWorlds = barWorlds;
-
-        autoImport = config.getBoolean("migration.auto-import", true);
-        legacyDataFile = config.getString("migration.legacy-data-file", "plugins/TempFly/data.yml");
     }
 
     private <T extends Enum<T>> T parseEnum(Class<T> type, String raw, T fallback) {
@@ -427,13 +421,5 @@ public final class PluginConfig {
      */
     public boolean bossBarShownIn(String world) {
         return bossBarWorlds.isEmpty() || bossBarWorlds.contains(world);
-    }
-
-    public boolean autoImport() {
-        return autoImport;
-    }
-
-    public String legacyDataFile() {
-        return legacyDataFile;
     }
 }

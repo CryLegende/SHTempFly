@@ -40,9 +40,9 @@ public final class FlyCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command,
                              @NotNull String label, @NotNull String[] args) {
-        // Compatibilite avec l'ancien plugin : "/tf give <joueur> <temps>" et les autres
-        // sous-commandes d'administration sont acceptees directement sur /fly et ses alias,
-        // pour ne rien avoir a changer dans les plugins de votes / boxes / quetes.
+        // Compatibilite des commandes deja configurees : "/tf give <joueur> <temps>" et les autres
+        // sous-commandes d'administration sont acceptees directement sur /fly et ses alias
+        // (plugins de votes / boxes / quetes).
         if (args.length > 0 && AdminCommand.isAdminSubCommand(args[0])
             && AdminCommand.canUse(sender, args[0])) {
             return admin.onCommand(sender, command, label, args);
