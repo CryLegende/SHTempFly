@@ -40,7 +40,7 @@ Sans SHNetwork, ou sans les clés `reseau` dans la configuration, le plugin gard
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/fly` | `/tf`, `/tfly`, `/tempfly` | Active / désactive le fly, ou affiche le temps restant. | — |
+| `/fly` | `/tf`, `/tfly` | Active / désactive le fly, ou affiche le temps restant. | — |
 | `/shtempfly give\|remove\|set <joueur> <temps>` | `/shtf`, `/flyadmin` | Ajoute, retire ou définit le temps de fly (anciens noms `add`, `take`, aussi sur `/fly` et ses alias). | `shtempfly.admin.give\|remove\|set` |
 | `/shtempfly giveall <temps>` | `/shtf`, `/flyadmin` | Ajoute du temps à tous les joueurs (ancien nom `addall`). | `shtempfly.admin.giveall` |
 | `/shtempfly check <joueur>` | `/shtf`, `/flyadmin` | Consulte le temps de fly d'un joueur (ancien nom `look`). | `shtempfly.admin.check` |

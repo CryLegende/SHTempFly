@@ -11,7 +11,7 @@
 #  /fly                          Active / désactive le fly (illimité uniquement)
 #  /fly on | /fly off            Force l'état plutôt que de basculer
 #  /fly time                     Affiche le temps de vol restant
-#  Alias : /tf  /tfly  /tempfly
+#  Alias : /tf  /tfly
 #
 #  /fly <joueur>                 Bascule le fly d'un autre joueur
 #  /fly on|off <joueur>          Force le fly d'un autre joueur
@@ -76,7 +76,7 @@ general:
   debug: false
   # Intervalle de sauvegarde automatique en base (secondes). -1 pour désactiver.
   autosave-interval: 300
-  # Reprend /fly, /tf, /tfly, /tempfly et /shtempfly aux autres plugins qui les
+  # Reprend /fly, /tf, /tfly et /shtempfly aux autres plugins qui les
   # auraient enregistrés avant (Essentials...).
   # L'autre plugin reste joignable via son préfixe, par exemple /essentials:fly.
   override-commands: true

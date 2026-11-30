@@ -21,9 +21,7 @@ commands:
   fly:
     description: Active / désactive le fly, ou affiche le temps restant.
     usage: /fly [on|off|time] [joueur]
-    # tf et tempfly restent des alias : les commandes de type "/tf give <joueur> <temps>"
-    # configurées dans les plugins de votes / boxes / quêtes fonctionnent.
-    aliases: [tf, tfly, tempfly]
+    aliases: [tf, tfly]
   shtempfly:
     description: Commandes d'administration du fly.
     usage: /shtempfly <give|set|remove|giveall|check|reload>
