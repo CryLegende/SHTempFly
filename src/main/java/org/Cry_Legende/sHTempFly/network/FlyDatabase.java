@@ -189,7 +189,7 @@ public final class FlyDatabase {
     }
 
     /**
-     * Reprend des lignes existantes (SQLite local, ancien TempFly). Un joueur qui a déjà une ligne n'est pas touché,
+     * Reprend des lignes existantes (SQLite local). Un joueur qui a déjà une ligne n'est pas touché,
      * donc l'importation peut être relancée sans rien écraser.
      *
      * @return {importés, déjà présents}

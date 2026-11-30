@@ -291,7 +291,7 @@ public final class SHTempFly extends JavaPlugin {
 
     /**
      * Reprend le label et les alias a un plugin qui les avait deja enregistres
-     * (Essentials, ancien TempFly...). L'autre plugin reste joignable via son prefixe,
+     * (Essentials...). L'autre plugin reste joignable via son prefixe,
      * par exemple /essentials:fly.
      */
     private void takeOver(PluginCommand command) {
