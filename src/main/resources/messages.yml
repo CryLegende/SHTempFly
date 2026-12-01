@@ -45,6 +45,8 @@ denied:
   zone: '&7&l« &6&lSH &8&l» &7Cette zone restreint le fly'
   height: '&7&l« &6&lSH &8&l» &7Vous volez trop haut'
   island: '&7&l« &6&lSH &8&l» &7Cette île ne t''autorise pas le fly'
+  # Vol suspendu par une activité (fly.blocked-metadata dans config.yml). Vide : aucun message.
+  activity: ''
 
 balance:
   # /fly time sur soi-même

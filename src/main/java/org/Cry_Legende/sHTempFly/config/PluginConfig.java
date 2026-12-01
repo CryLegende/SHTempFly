@@ -88,9 +88,7 @@ public final class PluginConfig {
     }
 
     public void load() {
-        plugin.saveDefaultConfig();
-        plugin.reloadConfig();
-        FileConfiguration config = plugin.getConfig();
+        FileConfiguration config = plugin.loadSettings();
 
         debug = config.getBoolean("general.debug", false);
         autosaveInterval = config.getInt("general.autosave-interval", 300);

@@ -104,6 +104,16 @@ fly:
 
   # Hauteur maximale (Y) autorisée en vol. -1 pour aucune limite.
   max-height: 320
+  # Après un refus de hauteur, nombre de blocs à redescendre sous la hauteur maximale pour retrouver le vol.
+  max-height-margin: 3
+  # true : zones, régions et îles vérifiées à chaque bloc parcouru au lieu de chaque chunk (plus coûteux).
+  zone-check-per-block: false
+  # true : le fly accordé par un autre plugin (double saut...) n'est jamais coupé, seulement celui de SHTempFly
+  # ou un vol en cours.
+  respect-other-plugins: true
+  # Metadata posées par d'autres plugins qui suspendent le vol, bypass compris (parcours SHParkour...).
+  blocked-metadata:
+    - 'shparkour.active'
 
   # Vitesse de vol appliquée par le plugin (0.1 à 1.0). -1 pour ne pas y toucher.
   speed: -1

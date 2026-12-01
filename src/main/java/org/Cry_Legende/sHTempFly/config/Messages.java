@@ -6,10 +6,6 @@ import org.Cry_Legende.sHTempFly.util.TimeUtil;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 
-import java.io.File;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,31 +37,29 @@ public final class Messages {
     }
 
     public void load() {
-        File file = new File(plugin.getDataFolder(), "messages.yml");
-        if (!file.exists()) {
-            plugin.saveResource("messages.yml", false);
-        }
-        config = YamlConfiguration.loadConfiguration(file);
+        config = plugin.loadYaml("messages.yml");
 
-        InputStream defaults = plugin.getResource("messages.yml");
-        if (defaults != null) {
-            config.setDefaults(YamlConfiguration.loadConfiguration(
-                new InputStreamReader(defaults, StandardCharsets.UTF_8)));
-        }
+        prefixInfo = text("prefix.info");
+        prefixSuccess = text("prefix.success");
+        prefixWarning = text("prefix.warning");
+        prefixError = text("prefix.error");
 
-        prefixInfo = config.getString("prefix.info", "");
-        prefixSuccess = config.getString("prefix.success", "");
-        prefixWarning = config.getString("prefix.warning", "");
-        prefixError = config.getString("prefix.error", "");
+        timeFormat = text("time.format");
+        timeSeparator = text("time.separator");
+        unitSeconds = text("time.units.seconds");
+        unitMinutes = text("time.units.minutes");
+        unitHours = text("time.units.hours");
+        unitDays = text("time.units.days");
+        timeInfinite = text("time.infinite");
+        timeZero = text("time.zero");
+    }
 
-        timeFormat = config.getString("time.format", "{QUANTITY}{UNIT}");
-        timeSeparator = config.getString("time.separator", " ");
-        unitSeconds = config.getString("time.units.seconds", "s");
-        unitMinutes = config.getString("time.units.minutes", "m");
-        unitHours = config.getString("time.units.hours", "h");
-        unitDays = config.getString("time.units.days", "j");
-        timeInfinite = config.getString("time.infinite", "Infini");
-        timeZero = config.getString("time.zero", "0s");
+    /**
+     * Texte brut de messages.yml : une clé absente du fichier du serveur prend le texte du jar.
+     */
+    private String text(String path) {
+        String value = config.getString(path);
+        return value == null ? "" : value;
     }
 
     /**

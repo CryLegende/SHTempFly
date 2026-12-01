@@ -25,10 +25,17 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -39,6 +46,17 @@ import java.util.logging.Level;
 
 public final class SHTempFly extends JavaPlugin {
 
+    /**
+     * Sections de contenu de config.yml : leurs clés sont des mondes et des régions du serveur, les exemples du jar n'y
+     * sont jamais recopiés.
+     */
+    private static final String[] CONFIG_CONTENTS = {
+        "timer.drain-multiplier.worlds", "timer.drain-multiplier.regions", "zones.regions", "zones.worlds"};
+
+    /**
+     * config.yml lu par FichierConfig (rendu par getConfig()).
+     */
+    private YamlConfiguration settings;
     private PluginConfig config;
     private Messages messages;
     private FlyStore storage;
@@ -145,6 +163,37 @@ public final class SHTempFly extends JavaPlugin {
         flyManager.reschedule();
         for (Player player : Bukkit.getOnlinePlayers()) {
             flyManager.refresh(player);
+        }
+    }
+
+    /**
+     * Relit config.yml : les options nouvelles du jar y sont ajoutées, les valeurs du serveur ne changent pas.
+     */
+    public FileConfiguration loadSettings() {
+        settings = loadYaml("config.yml", CONFIG_CONTENTS);
+        return settings;
+    }
+
+    @Override
+    public FileConfiguration getConfig() {
+        return settings != null ? settings : super.getConfig();
+    }
+
+    /**
+     * Lit un fichier YAML du dossier du plugin et y ajoute les options nouvelles du jar. Un fichier illisible donne une
+     * configuration vide dont les valeurs viennent du jar ; /shtempfly reload vérifie les fichiers avant d'en arriver là.
+     */
+    public YamlConfiguration loadYaml(String name, String... contents) {
+        try {
+            return FichierConfig.charger(this, name, contents);
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().severe(name + " illisible, valeurs du jar utilisées : " + e.getMessage());
+            YamlConfiguration empty = new YamlConfiguration();
+            InputStream jar = getResource(name);
+            if (jar != null) {
+                empty.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(jar, StandardCharsets.UTF_8)));
+            }
+            return empty;
         }
     }
 
