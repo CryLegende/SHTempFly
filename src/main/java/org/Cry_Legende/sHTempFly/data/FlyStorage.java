@@ -67,33 +67,6 @@ public final class FlyStorage implements FlyStore {
         }
     }
 
-    /**
-     * Lit tous les joueurs d'un data.db, sans le garder ouvert (importation vers la base partagée du mode réseau).
-     */
-    public static List<FlyRow> readAll(File file) throws SQLException {
-        try {
-            Class.forName("org.sqlite.JDBC");
-        } catch (ClassNotFoundException ex) {
-            throw new SQLException("Driver SQLite introuvable", ex);
-        }
-        List<FlyRow> rows = new ArrayList<>();
-        try (Connection reader = DriverManager.getConnection("jdbc:sqlite:" + file);
-             Statement statement = reader.createStatement();
-             ResultSet result = statement.executeQuery(
-                 "SELECT uuid, name, time, fly_enabled, last_seen, unlimited FROM fly_users")) {
-            while (result.next()) {
-                try {
-                    rows.add(new FlyRow(UUID.fromString(result.getString(1)), result.getString(2),
-                        Math.max(0D, result.getDouble(3)), result.getInt(4) != 0, result.getLong(5),
-                        result.getInt(6) != 0));
-                } catch (IllegalArgumentException ignored) {
-                    // uuid illisible : ligne ignorée
-                }
-            }
-        }
-        return rows;
-    }
-
     @Override
     public CompletableFuture<FlyUser> load(UUID uuid, String name) {
         return CompletableFuture.supplyAsync(() -> {

@@ -6,7 +6,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Ce dont le plugin a besoin pour garder le temps de vol des joueurs. {@link FlyStorage} (SQLite, un seul serveur)
- * est le stockage par défaut ; avec SHNetwork, le stockage partagé du réseau prend sa place.
+ * est le stockage.
  */
 public interface FlyStore {
 
@@ -43,7 +43,7 @@ public interface FlyStore {
     CompletableFuture<Boolean> addTimeOffline(UUID uuid, String name, double amount, boolean absolute);
 
     /**
-     * Temps d'un joueur hors ligne, ou null si la lecture a échoué (mode réseau : base injoignable).
+     * Temps d'un joueur hors ligne.
      */
     CompletableFuture<Double> readTime(UUID uuid);
 

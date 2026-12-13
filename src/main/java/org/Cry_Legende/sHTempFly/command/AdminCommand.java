@@ -3,8 +3,6 @@ package org.Cry_Legende.sHTempFly.command;
 import org.Cry_Legende.sHTempFly.SHTempFly;
 import org.Cry_Legende.sHTempFly.config.Messages;
 import org.Cry_Legende.sHTempFly.data.FlyUser;
-import org.Cry_Legende.sHTempFly.network.NetworkFlyStorage;
-import org.Cry_Legende.sHTempFly.network.NetworkLink;
 import org.Cry_Legende.sHTempFly.util.TimeUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -19,22 +17,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
- * /shtempfly give|remove|set|giveall|check|reload (et netimport avec SHNetwork)
+ * /shtempfly give|remove|set|giveall|check|reload
  */
 public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     public static final List<String> SUB_COMMANDS =
         List.of("give", "remove", "set", "giveall", "check", "reload");
-
-    /**
-     * Mode réseau : netimport copie le SQLite local dans la base partagée.
-     */
-    private static final List<String> NETWORK_SUB_COMMANDS =
-        List.of("give", "remove", "set", "giveall", "check", "reload", "netimport");
 
     /**
      * Tous les mots reconnus (anciens noms compris : add, take, addall, look) et la sous-commande à laquelle ils mènent.
@@ -46,8 +37,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         Map.entry("set", "set"),
         Map.entry("giveall", "giveall"), Map.entry("addall", "giveall"),
         Map.entry("check", "check"), Map.entry("look", "check"),
-        Map.entry("reload", "reload"),
-        Map.entry("netimport", "netimport"));
+        Map.entry("reload", "reload"));
 
     private static final String ADMIN_PERMISSION = "shtempfly.admin";
 
@@ -59,12 +49,10 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     }
 
     /**
-     * True si le premier argument est une sous-commande d'administration acceptée sur /fly et ses alias
-     * (netimport reste propre à /shtempfly).
+     * True si le premier argument est une sous-commande d'administration acceptée sur /fly et ses alias.
      */
     public static boolean isAdminSubCommand(String argument) {
-        String sub = canonical(argument);
-        return sub != null && !sub.equals("netimport");
+        return canonical(argument) != null;
     }
 
     /**
@@ -88,7 +76,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
      */
     private List<String> allowed(CommandSender sender) {
         List<String> out = new ArrayList<>();
-        for (String sub : plugin.network() != null ? NETWORK_SUB_COMMANDS : SUB_COMMANDS) {
+        for (String sub : SUB_COMMANDS) {
             if (canUse(sender, sub)) {
                 out.add(sub);
             }
@@ -103,7 +91,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command,
                              @NotNull String label, @NotNull String[] args) {
-        if (allowed(sender).isEmpty() && !canUse(sender, "netimport")) {
+        if (allowed(sender).isEmpty()) {
             plugin.messages().send(sender, "error.no-permission");
             return true;
         }
@@ -125,7 +113,6 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             case "giveall" -> giveAll(sender, args);
             case "check" -> check(sender, args);
             case "reload" -> plugin.reload(sender);
-            case "netimport" -> plugin.runNetworkImport(sender);
             default -> usage(sender);
         }
         return true;
@@ -159,12 +146,6 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                 return;
             }
             feedback(sender, operation, online.getName(), seconds);
-            plugin.flyManager().writeThrough(online);
-            return;
-        }
-
-        NetworkFlyStorage network = plugin.network();
-        if (network != null && forward(sender, network, operation, args[1], raw)) {
             return;
         }
 
@@ -173,60 +154,23 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             applyOffline(sender, operation, offline.getUniqueId(), offline.getName(), args[1], seconds, amount);
             return;
         }
-        if (network == null) {
-            plugin.messages().send(sender, "error.player-not-found", "{ARG}", args[1]);
-            return;
-        }
-        // Un joueur jamais venu sur ce serveur n'est pas dans son cache : la base partagée le connaît par son pseudo
-        network.findByName(args[1]).whenComplete((known, error) -> Bukkit.getScheduler().runTask(plugin, () -> {
-            if (error != null) {
-                plugin.messages().send(sender, "error.database");
-            } else if (known.isEmpty()) {
-                plugin.messages().send(sender, "error.player-not-found", "{ARG}", args[1]);
-            } else {
-                applyOffline(sender, operation, known.get().uuid(), known.get().name(), args[1], seconds, amount);
-            }
-        }));
+        plugin.messages().send(sender, "error.player-not-found", "{ARG}", args[1]);
     }
 
     /**
-     * Modification d'un joueur connecté nulle part. Mode réseau : ajout atomique en base partagée.
+     * Modification d'un joueur connecté nulle part.
      */
     private void applyOffline(CommandSender sender, Operation operation, UUID uuid, String storedName, String shownName,
                               long seconds, double amount) {
         plugin.storage().addTimeOffline(uuid, storedName,
                 operation == Operation.SET ? seconds : amount, operation == Operation.SET)
             .thenAccept(applied -> Bukkit.getScheduler().runTask(plugin, () -> {
-                if (applied == null) {
-                    plugin.messages().send(sender, "error.database");
-                } else if (applied) {
+                if (applied) {
                     feedback(sender, operation, shownName, seconds);
                 } else {
                     plugin.messages().send(sender, "grant.target-unlimited", "{PLAYER}", shownName);
                 }
             }));
-    }
-
-    /**
-     * Mode réseau : le joueur est connecté sur un autre serveur, la commande y est exécutée (là où se trouve son temps
-     * en mémoire), une seule fois.
-     *
-     * @return vrai si le joueur est sur un autre serveur (la commande lui est transmise)
-     */
-    private boolean forward(CommandSender sender, NetworkFlyStorage network, Operation operation, String target, String time) {
-        Optional<NetworkLink.Remote> remote = network.remote(target);
-        if (remote.isEmpty()) {
-            return false;
-        }
-        String sub = switch (operation) {
-            case ADD -> "give";
-            case REMOVE -> "remove";
-            case SET -> "set";
-        };
-        NetworkLink.Remote player = remote.get();
-        network.link().runFor(player.name(), "shtempfly " + sub + " " + player.name() + " " + time);
-        plugin.messages().send(sender, "admin.forwarded", "{PLAYER}", player.name(), "{SERVER}", player.server());
-        return true;
     }
 
     private void giveAll(CommandSender sender, String[] args) {
@@ -242,17 +186,6 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         for (Player player : Bukkit.getOnlinePlayers()) {
             plugin.flyManager().grant(player, seconds, false, true);
-        }
-        NetworkFlyStorage network = plugin.network();
-        if (network != null) {
-            // les joueurs des autres serveurs reçoivent le temps là où ils sont
-            plugin.flyManager().saveDirty();
-            NetworkLink link = network.link();
-            for (NetworkLink.Remote remote : link.online()) {
-                if (!remote.server().equalsIgnoreCase(link.serverName())) {
-                    link.runFor(remote.name(), "shtempfly give " + remote.name() + " " + raw);
-                }
-            }
         }
         plugin.messages().send(sender, "grant.given-all", plugin.messages().timePlaceholders(seconds));
     }
@@ -275,44 +208,18 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        NetworkFlyStorage network = plugin.network();
-        if (network != null) {
-            // joueur d'un autre serveur : la base fait foi (son temps y est écrit à chaque sauvegarde automatique)
-            Optional<NetworkLink.Remote> remote = network.remote(args[1]);
-            if (remote.isPresent()) {
-                showTime(sender, remote.get().uuid(), remote.get().name());
-                return;
-            }
-        }
-
         OfflinePlayer offline = resolveOffline(args[1]);
         if (offline != null) {
             showTime(sender, offline.getUniqueId(), args[1]);
             return;
         }
-        if (network == null) {
-            messages.send(sender, "error.player-not-found", "{ARG}", args[1]);
-            return;
-        }
-        network.findByName(args[1]).whenComplete((known, error) -> Bukkit.getScheduler().runTask(plugin, () -> {
-            if (error != null) {
-                messages.send(sender, "error.database");
-            } else if (known.isEmpty()) {
-                messages.send(sender, "error.player-not-found", "{ARG}", args[1]);
-            } else {
-                showTime(sender, known.get().uuid(), args[1]);
-            }
-        }));
+        messages.send(sender, "error.player-not-found", "{ARG}", args[1]);
     }
 
     private void showTime(CommandSender sender, UUID uuid, String shownName) {
         Messages messages = plugin.messages();
         plugin.storage().readTime(uuid).thenAccept(time ->
             Bukkit.getScheduler().runTask(plugin, () -> {
-                if (time == null) {
-                    messages.send(sender, "error.database");
-                    return;
-                }
                 messages.sendList(sender, "balance.other",
                     Messages.merge(messages.timePlaceholders((long) Math.floor(time)), "{PLAYER}", shownName));
             }));
