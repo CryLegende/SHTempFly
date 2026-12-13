@@ -8,14 +8,9 @@ softdepend:
   - WorldGuard
   - PlaceholderAPI
   - SuperiorSkyblock2
-  # Facultatif : sans lui, le temps de vol reste dans le SQLite du serveur.
-  - SHNetwork
 # Chargées par Paper dans le classloader du plugin : le serveur n'embarque que les pilotes MySQL et SQLite.
-# HikariCP et le pilote MariaDB ne servent qu'au mode réseau (temps de vol en MariaDB).
 libraries:
   - org.xerial:sqlite-jdbc:3.44.1.0
-  - com.zaxxer:HikariCP:5.1.0
-  - org.mariadb.jdbc:mariadb-java-client:3.4.1
 
 commands:
   fly:
@@ -38,7 +33,7 @@ permissions:
     description: Ignore toutes les restrictions de zone.
     default: op
   shtempfly.admin:
-    description: Toutes les sous-commandes de /shtempfly et de /fly (give, remove, set, giveall, check, reload, netimport).
+    description: Toutes les sous-commandes de /shtempfly et de /fly (give, remove, set, giveall, check, reload).
     default: op
     children:
       shtempfly.admin.give: true
@@ -47,7 +42,6 @@ permissions:
       shtempfly.admin.giveall: true
       shtempfly.admin.check: true
       shtempfly.admin.reload: true
-      shtempfly.admin.netimport: true
   shtempfly.admin.give:
     description: Ajouter du temps de fly à un joueur (/shtempfly give, ancien nom add).
     default: op
@@ -65,7 +59,4 @@ permissions:
     default: op
   shtempfly.admin.reload:
     description: Recharger config.yml et messages.yml (/shtempfly reload).
-    default: op
-  shtempfly.admin.netimport:
-    description: Mode réseau, copier data.db dans la base du réseau (/shtempfly netimport).
     default: op

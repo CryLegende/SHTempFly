@@ -93,13 +93,7 @@ admin:
   # /shtempfly reload : un fichier est illisible, l'ancienne configuration reste en place
   reload-error: '&7&l« &c&lSH &8&l» &7Rechargement annulé, &c{FILE} &7est illisible : &c{ERROR}'
   # /shtempfly reload : un réglage lu seulement au démarrage a changé
-  reload-restart: '&7&l« &6&lSH &8&l» &7general.override-commands et la section &6reseau &7ne se lisent qu''au démarrage : &6redémarrage nécessaire &7pour les changer.'
-  # Mode réseau : commande transmise au serveur où se trouve le joueur
-  forwarded: '&7&l« &e&lSH &8&l» &f{PLAYER} &7est sur le serveur &e{SERVER}&7 : la commande lui a été &etransmise&7.'
-  network-only: '&7&l« &c&lSH &8&l» &7Cette commande demande le &cmode réseau &7(SHNetwork installé et base joignable).'
-  netimport-done: '&7&l« &a&lSH &8&l» &7Importation terminée : &e{AMOUNT} &7joueur(s) ajouté(s), &e{PRESENT} &7déjà présent(s).'
-  netimport-missing: '&7&l« &c&lSH &8&l» &7Fichier introuvable : &f{ARG}'
-  netimport-failed: '&7&l« &c&lSH &8&l» &7L''importation a échoué, &cvérifiez la console&7.'
+  reload-restart: '&7&l« &6&lSH &8&l» &7general.override-commands ne se lit qu''au démarrage : &6redémarrage nécessaire &7pour le changer.'
 
 error:
   no-permission: '&7&l« &f&lSH &8&l» &fCommande inconnue, essayer autre chose.'
@@ -108,5 +102,3 @@ error:
   player-not-found: '&7&l« &c&lSH &8&l» &7Joueur introuvable : &f{ARG}'
   invalid-time: '&7&l« &c&lSH &8&l» &7Durée invalide : &f{ARG} &7(ex: 30m, 2h, 1j12h)'
   data-not-loaded: '&7&l« &c&lSH &8&l» &7Données en cours de chargement, réessaye.'
-  # Mode réseau
-  database: '&7&l« &c&lSH &8&l» &7La base du réseau ne répond pas.'

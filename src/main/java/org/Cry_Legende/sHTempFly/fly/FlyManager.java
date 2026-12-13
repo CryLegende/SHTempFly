@@ -50,12 +50,6 @@ public final class FlyManager {
      */
     private final Map<UUID, List<PendingGrant>> pendingGrants = new ConcurrentHashMap<>();
 
-    /**
-     * Mode réseau : départs dont l'écriture en base n'est pas finie. La barrière de SHNetwork et PlayerQuitEvent
-     * déclenchent chacun le départ du joueur, dans l'ordre où ils arrivent : le second reprend le futur du premier.
-     */
-    private final Map<UUID, CompletableFuture<Void>> departures = new ConcurrentHashMap<>();
-
     private record PendingGrant(String name, double amount, boolean absolute) {
     }
 
@@ -179,28 +173,11 @@ public final class FlyManager {
     }
 
     /**
-     * Départ d'un joueur (déconnexion ou changement de serveur) : écrit ses données.
+     * Départ d'un joueur (déconnexion) : écrit ses données.
      *
      * @return le futur de l'écriture en base, terminé une fois qu'elle est faite
      */
     public CompletableFuture<Void> handleQuit(Player player) {
-        if (plugin.network() == null) {
-            return quit(player);
-        }
-        UUID uuid = player.getUniqueId();
-        CompletableFuture<Void> running = departures.get(uuid);
-        if (running != null) {
-            return running;
-        }
-        CompletableFuture<Void> done = quit(player);
-        if (!done.isDone()) {
-            departures.put(uuid, done);
-            done.whenComplete((result, error) -> departures.remove(uuid, done));
-        }
-        return done;
-    }
-
-    private CompletableFuture<Void> quit(Player player) {
         joinGrace.remove(player.getUniqueId());
         FlyUser user = users.remove(player.getUniqueId());
         plugin.display().remove(player);
@@ -216,20 +193,6 @@ public final class FlyManager {
             writes.add(plugin.storage().saveAsync(user));
         }
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
-    }
-
-    /**
-     * Mode réseau : écrit tout de suite en base le temps d'un joueur de ce serveur après une commande d'administration,
-     * pour que les autres serveurs (et un plantage de celui-ci) ne le perdent pas.
-     */
-    public void writeThrough(Player player) {
-        if (plugin.network() == null) {
-            return;
-        }
-        FlyUser user = users.get(player.getUniqueId());
-        if (user != null) {
-            plugin.storage().saveAll(List.of(user));
-        }
     }
 
     /**
