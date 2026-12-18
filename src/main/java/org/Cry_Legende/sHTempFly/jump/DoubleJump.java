@@ -148,6 +148,12 @@ public final class DoubleJump {
         return active;
     }
 
+    /** Le double saut a-t-il pose le allowFlight de ce joueur ? (a ne pas couper depuis le vol) */
+    public boolean armed(Player player) {
+        JumpState state = states.get(player.getUniqueId());
+        return state != null && state.armed;
+    }
+
     SHTempFly plugin() {
         return plugin;
     }

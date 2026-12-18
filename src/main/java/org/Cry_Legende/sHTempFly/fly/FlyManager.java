@@ -716,7 +716,9 @@ public final class FlyManager {
         } else {
             // On ne coupe que ce qu'on a accorde nous-memes (ou un vol reellement en cours),
             // sinon on casserait le allowFlight d'un autre plugin (double saut compris : voir DoubleJump).
-            boolean ours = user.granted() || player.isFlying() || !config.respectOtherPlugins();
+            // (allowFlight pose par le double saut n'est pas a couper meme avec respect-other-plugins: false : il est a nous aussi)
+            boolean ours = user.granted() || player.isFlying()
+                || (!config.respectOtherPlugins() && !plugin.doubleJump().armed(player));
             boolean wasGranted = user.granted();
             if (player.getAllowFlight() && ours) {
                 // Le vol est coupé en l'air : en vol ou simplement au-dessus du vide (le joueur avait cessé de
