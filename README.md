@@ -22,8 +22,9 @@ Utilisé sur : **Opale**.
 
 - Le temps de vol s'écoule chaque seconde selon le monde et la région (multiplicateurs), et s'arrête dans les zones libres, en créatif, en spectateur et pour le fly illimité.
 - Tout gain de temps est écrit en base dans la seconde qui suit, hors du fil principal ; la déconnexion, l'arrêt et le rechargement écrivent aussi. Une écriture qui échoue est refaite.
-- Les droits `shtempfly.fly.unlimited` et `shtempfly.bypass` sont gardés en mémoire par joueur et relus quand LuckPerms recalcule ses données, au changement de monde ou de zone, et à intervalle de sûreté.
-- Quand le vol est coupé en l'air (fin du temps, zone interdite, île, combat), le joueur ne subit pas la chute : l'immunité dure tant qu'il tombe.
+- Les droits `shtempfly.fly.unlimited` et `shtempfly.bypass` sont gardés en mémoire par joueur et relus quand LuckPerms recalcule ses données, au changement de monde ou de zone, à `/shtempfly reload` et à intervalle de sûreté.
+- Quand le vol est coupé en l'air (fin du temps, zone interdite, île, combat), le joueur ne subit pas la chute : l'immunité dure tant qu'il tombe et s'arrête au sol, dans l'eau ou sur une échelle.
+- Le vol relancé à la sortie d'une zone interdite passe par l'évènement de décollage : un plugin qui refuse le vol à cet instant (combat) garde le joueur au sol.
 - La barre de boss et la barre d'action ne sont envoyées que lorsque leur texte change.
 
 ## Dépendances

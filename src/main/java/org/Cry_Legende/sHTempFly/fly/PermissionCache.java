@@ -30,8 +30,15 @@ public final class PermissionCache {
             || !currentWorld.equals(world);
     }
 
-    public void store(long now, String currentWorld, ZoneMode currentZone, boolean unlimited, boolean bypass) {
+    /**
+     * À appeler avant de lire les droits : un {@link #markDirty()} reçu pendant la lecture reste levé et la lecture
+     * suivante est refaite, au lieu d'être effacé par {@link #store}.
+     */
+    public void beginRefresh() {
         dirty = false;
+    }
+
+    public void store(long now, String currentWorld, ZoneMode currentZone, boolean unlimited, boolean bypass) {
         this.checkedAt = now;
         this.world = currentWorld;
         this.zone = currentZone;

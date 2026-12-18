@@ -161,6 +161,7 @@ public final class SHTempFly extends JavaPlugin {
         setupSkyblock();
         setupPlaceholders();
         flyManager.reschedule();
+        flyManager.markAllPermissionsDirty();
         for (Player player : Bukkit.getOnlinePlayers()) {
             flyManager.refresh(player);
         }

@@ -56,8 +56,9 @@
 #
 #  Les droits shtempfly.fly.unlimited (et la liste fly.unlimited-permissions) et shtempfly.bypass sont gardés en
 #  mémoire par joueur : ils sont relus quand LuckPerms recalcule les données du joueur, au changement de monde ou
-#  de zone, et au plus tard après performance.permission-refresh-seconds. Un droit donné ou retiré prend donc
-#  effet dans la seconde qui suit avec LuckPerms (au plus 5 s avec un autre gestionnaire de droits).
+#  de zone, à /shtempfly reload, et au plus tard après performance.permission-refresh-seconds. Un droit donné ou
+#  retiré avec LuckPerms prend donc effet dans la seconde qui suit ; hors de LuckPerms (op, deop), au plus tard
+#  après ce délai (5 s au plus sans LuckPerms).
 #
 # ---------------------------------------------------------------------
 #  TEMPS DE VOL
@@ -106,7 +107,8 @@ fly:
   # Si true, /fly leur affiche simplement leur temps restant.
   temporary-can-toggle: false
 
-  # Réactive le fly automatiquement dès que le joueur quitte une zone interdite.
+  # Réactive le fly automatiquement dès que le joueur quitte une zone interdite en l'air, sauf si un autre plugin
+  # refuse le décollage à cet instant (combat en cours...).
   auto-enable-on-zone-exit: true
 
   # Hauteur maximale (Y) autorisée en vol. -1 pour aucune limite.
@@ -129,8 +131,8 @@ fly:
   fall-damage-protection:
     enabled: true
     seconds: 8
-    # Tant que le joueur tombe encore après ce délai, l'immunité se prolonge jusqu'à son atterrissage, sans
-    # dépasser cette durée totale (secondes).
+    # Tant que le joueur tombe encore après ce délai, l'immunité se prolonge jusqu'à son atterrissage (sol, eau,
+    # échelle), sans dépasser cette durée totale (secondes).
     max-seconds: 60
     # "Safe login" : protège aussi le joueur qui se reconnecte en plein ciel,
     # le temps que ses données soient chargées et son vol rétabli.

@@ -123,6 +123,7 @@ class TempsDeVolTest {
         PermissionCache cache = new PermissionCache();
         long t = 1_000_000L;
         assertTrue(cache.needsRefresh(t, 60_000L, "w", ZoneMode.ALLOW), "jamais lus");
+        cache.beginRefresh();
         cache.store(t, "w", ZoneMode.ALLOW, true, false);
         assertTrue(cache.unlimited());
         assertFalse(cache.needsRefresh(t + 59_000L, 60_000L, "w", ZoneMode.ALLOW));
@@ -131,9 +132,21 @@ class TempsDeVolTest {
         assertTrue(cache.needsRefresh(t + 1L, 60_000L, "w", ZoneMode.DENY), "changement de zone");
         cache.markDirty();
         assertTrue(cache.needsRefresh(t + 1L, 60_000L, "w", ZoneMode.ALLOW), "recalcul LuckPerms");
+        cache.beginRefresh();
         cache.store(t + 2L, "w", ZoneMode.ALLOW, false, true);
         assertFalse(cache.needsRefresh(t + 3L, 60_000L, "w", ZoneMode.ALLOW));
         assertTrue(cache.bypass());
+    }
+
+    @Test
+    void recalculPendantLaLectureNEstPasPerdu() {
+        PermissionCache cache = new PermissionCache();
+        long t = 1_000_000L;
+        cache.beginRefresh();
+        // LuckPerms recalcule le joueur pendant que ses anciens droits sont lus
+        cache.markDirty();
+        cache.store(t, "w", ZoneMode.ALLOW, true, false);
+        assertTrue(cache.needsRefresh(t + 1L, 60_000L, "w", ZoneMode.ALLOW), "relu à la passe suivante");
     }
 
     @Test

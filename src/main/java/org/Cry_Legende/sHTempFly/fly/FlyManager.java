@@ -10,6 +10,7 @@ import org.Cry_Legende.sHTempFly.zone.ZoneResult;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -212,6 +213,12 @@ public final class FlyManager {
         user.lastSeen(System.currentTimeMillis());
         List<PendingGrant> grants;
         synchronized (pendingLock) {
+            // Le départ a pu passer pendant cette lecture : la déconnexion a déjà rangé les dons en attente, un joueur
+            // remis dans la liste après elle ne serait plus jamais retiré et écraserait leur écriture.
+            if (!player.isConnected()) {
+                plugin.storage().touchLastSeen(uuid, player.getName(), System.currentTimeMillis());
+                return;
+            }
             users.put(uuid, user);
             grants = pendingGrants.remove(uuid);
         }
@@ -223,11 +230,7 @@ public final class FlyManager {
         }
         if (grants != null) {
             for (PendingGrant grant : grants) {
-                if (grant.absolute()) {
-                    setTime(player, grant.amount());
-                } else {
-                    addTime(player, grant.amount(), true);
-                }
+                grant(player, grant.amount(), grant.absolute(), !grant.absolute());
             }
         }
     }
@@ -241,23 +244,34 @@ public final class FlyManager {
         joinGrace.remove(player.getUniqueId());
         FlyUser user;
         List<PendingGrant> grants;
+        List<CompletableFuture<?>> writes = new ArrayList<>(2);
         synchronized (pendingLock) {
             user = users.remove(player.getUniqueId());
             grants = pendingGrants.remove(player.getUniqueId());
+            if (user != null) {
+                // Copie prise sous le verrou des dons : un don qui arrive au même instant est dans la copie, ou
+                // trouve le joueur parti et part en base derrière elle (voir grant).
+                user.lastSeen(System.currentTimeMillis());
+                writes.add(plugin.storage().saveAsync(user));
+            }
         }
         if (user != null) {
-            user.player(null);
+            // Une évaluation en cours sur un autre fil se termine avant : elle ne réaffiche rien au joueur parti
+            ReentrantLock lock = user.lock();
+            lock.lock();
+            try {
+                user.player(null);
+                plugin.display().remove(player);
+            } finally {
+                lock.unlock();
+            }
+        } else {
+            plugin.display().remove(player);
         }
-        plugin.display().remove(player);
         player.removeMetadata(FLIGHT_METADATA, plugin);
-        List<CompletableFuture<?>> writes = new ArrayList<>(2);
         if (grants != null) {
             // Donnees jamais chargees : les dons attendus partent directement en base
             writes.addAll(flushPending(player.getUniqueId(), grants));
-        }
-        if (user != null) {
-            user.lastSeen(System.currentTimeMillis());
-            writes.add(plugin.storage().saveAsync(user));
         }
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
     }
@@ -269,14 +283,41 @@ public final class FlyManager {
      * @return false si le gain a ete ignore parce que le joueur possede le fly illimite.
      */
     public boolean grant(Player player, double amount, boolean absolute, boolean notify) {
+        UUID uuid = player.getUniqueId();
+        FlyUser user;
+        double applied;
         synchronized (pendingLock) {
-            if (users.get(player.getUniqueId()) == null) {
-                pendingGrants.computeIfAbsent(player.getUniqueId(), id -> new ArrayList<>())
+            user = users.get(uuid);
+            if (user == null) {
+                if (!player.isConnected()) {
+                    // Parti pendant la commande : sa sauvegarde de départ est déjà en file, le don s'écrit après elle
+                    plugin.storage().addTimeOffline(uuid, player.getName(), amount, absolute);
+                    return true;
+                }
+                pendingGrants.computeIfAbsent(uuid, id -> new ArrayList<>())
                     .add(new PendingGrant(player.getName(), amount, absolute));
                 return true;
             }
+            if (user.unlimited()) {
+                return false;
+            }
+            // Changé sous le verrou des dons : la sauvegarde de départ ne peut pas se glisser entre la lecture du
+            // joueur et l'ajout, qui serait alors fait sur un joueur déjà écrit et retiré.
+            if (absolute) {
+                user.time(amount);
+                applied = 0D;
+            } else {
+                applied = user.addTime(amount);
+            }
         }
-        return absolute ? setTime(player, amount) : addTime(player, amount, notify);
+        urgentSave = true;
+        if (notify && applied != 0D) {
+            String path = applied > 0 ? "grant.received" : "grant.lost";
+            plugin.messages().send(player, path,
+                plugin.messages().timePlaceholders((long) Math.abs(Math.round(applied))));
+        }
+        evaluate(player, user, false);
+        return true;
     }
 
     private List<CompletableFuture<Boolean>> flushPending(UUID uuid, List<PendingGrant> grants) {
@@ -359,50 +400,19 @@ public final class FlyManager {
         }
     }
 
+    /**
+     * Rechargement : la liste des permissions du fly illimité a pu changer, les droits de tous sont relus.
+     */
+    public void markAllPermissionsDirty() {
+        users.values().forEach(user -> user.perms().markDirty());
+    }
+
     public void refreshLater(Player player) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (player.isOnline()) {
                 refresh(player);
             }
         });
-    }
-
-    /**
-     * Ajoute du temps a un joueur connecte.
-     *
-     * @return false si le gain a ete ignore parce que le joueur possede le fly illimite.
-     */
-    public boolean addTime(Player player, double amount, boolean notify) {
-        FlyUser user = users.get(player.getUniqueId());
-        if (user == null) {
-            return false;
-        }
-        if (user.unlimited()) {
-            return false;
-        }
-        double applied = user.addTime(amount);
-        urgentSave = true;
-        if (notify && applied != 0D) {
-            String path = applied > 0 ? "grant.received" : "grant.lost";
-            plugin.messages().send(player, path,
-                plugin.messages().timePlaceholders((long) Math.abs(Math.round(applied))));
-        }
-        evaluate(player, user, false);
-        return true;
-    }
-
-    public boolean setTime(Player player, double amount) {
-        FlyUser user = users.get(player.getUniqueId());
-        if (user == null) {
-            return false;
-        }
-        if (user.unlimited()) {
-            return false;
-        }
-        user.time(amount);
-        urgentSave = true;
-        evaluate(player, user, false);
-        return true;
     }
 
     /**
@@ -524,7 +534,11 @@ public final class FlyManager {
             ? config.permissionRefreshMillis()
             : Math.min(config.permissionRefreshMillis(), 5000L);
         if (permissions.needsRefresh(now, maxAge, worldName, zone.mode())) {
-            permissions.store(now, worldName, zone.mode(), isUnlimited(player), player.hasPermission(BYPASS_PERMISSION));
+            // Signal baissé avant la lecture : un recalcul de LuckPerms pendant celle-ci la fait refaire
+            permissions.beginRefresh();
+            boolean unlimited = isUnlimited(player);
+            boolean bypass = player.hasPermission(BYPASS_PERMISSION);
+            permissions.store(now, worldName, zone.mode(), unlimited, bypass);
         }
         user.unlimited(permissions.unlimited());
 
@@ -570,10 +584,12 @@ public final class FlyManager {
     /**
      * Un joueur qui a perdu son vol en l'air reste protégé tant qu'il tombe, au lieu de perdre l'immunité au bout
      * d'un délai fixe (une chute de très haut durait plus longtemps que l'immunité). Le total reste borné.
+     * Seule une vraie chute prolonge : l'eau, une échelle ou une monture remettent la distance de chute à zéro, le
+     * joueur qui y passe ne garde pas son immunité pour un saut fait plus tard.
      */
     private void extendFallGrace(Player player, FlyUser user, PluginConfig config, long now) {
         long until = user.fallGraceUntil();
-        if (until <= now || player.isOnGround()) {
+        if (until <= now || player.isOnGround() || player.getFallDistance() <= 0F) {
             return;
         }
         if (now - user.fallGraceSince() < config.fallProtectionMaxSeconds() * 1000L && until < now + FALL_EXTENSION_MS) {
@@ -692,6 +708,7 @@ public final class FlyManager {
         PluginConfig config = plugin.config();
         FlyResult previous = user.lastResult();
         boolean wantFly = result.allowed() && user.flyEnabled();
+        boolean relaunch = false;
 
         if (wantFly) {
             if (!player.getAllowFlight()) {
@@ -704,10 +721,8 @@ public final class FlyManager {
                 // Apres un refus de hauteur en revanche on ne relance jamais le vol : le joueur
                 // est encore sous le plafond, il y remonterait immediatement. Il redecolle
                 // lui-meme quand il le souhaite.
-                if (config.autoEnableOnZoneExit() && previous != null && previous.denied()
-                    && previous != FlyResult.DENIED_HEIGHT && isAirborne(player, location)) {
-                    player.setFlying(true);
-                }
+                relaunch = config.autoEnableOnZoneExit() && previous != null && previous.denied()
+                    && previous != FlyResult.DENIED_HEIGHT && isAirborne(player, location);
             }
             markGranted(player, user, true);
         } else {
@@ -731,6 +746,23 @@ public final class FlyManager {
             notifyChange(player, user, result, previous);
         }
         user.lastResult(result);
+
+        if (relaunch && mayStartFlying(player)) {
+            player.setFlying(true);
+        }
+    }
+
+    /**
+     * Le vol relancé à la sortie d'une zone passe par la même question que le décollage du joueur : un plugin qui
+     * refuse le vol à cet instant (combat en cours...) annule l'évènement et le joueur reste au sol. Posée après le
+     * nouveau verdict et la metadata de vol, pour que SHTempFly et le double saut voient un vol accordé.
+     */
+    private boolean mayStartFlying(Player player) {
+        if (!Bukkit.isPrimaryThread()) {
+            // Hors des fils du serveur l'évènement ne peut pas être appelé : le joueur redécolle lui-même
+            return false;
+        }
+        return new PlayerToggleFlightEvent(player, true).callEvent();
     }
 
     /**
