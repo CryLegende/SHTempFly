@@ -6,75 +6,106 @@ import org.Cry_Legende.sHTempFly.SHTempFly;
 import org.Cry_Legende.sHTempFly.config.Messages;
 import org.Cry_Legende.sHTempFly.config.PluginConfig;
 import org.Cry_Legende.sHTempFly.data.FlyUser;
+import org.Cry_Legende.sHTempFly.util.TimeRules;
+import org.Cry_Legende.sHTempFly.util.TimeTemplate;
 import org.bukkit.Bukkit;
 import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
 
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Barre d'action, barre de boss et titres d'avertissement.
+ * <p>
+ * Chaque joueur garde ce qui lui est affiché : rien n'est reconstruit ni envoyé tant que le texte ou la
+ * progression de la barre ne changent pas.
  */
 public final class DisplayService {
 
-    private final SHTempFly plugin;
-    private final Map<UUID, BossBar> bars = new HashMap<>();
     /**
-     * Joueurs a qui on affiche actuellement une barre d'action.
+     * Ce que le joueur voit en ce moment. Utilisé sous le verrou du joueur.
      */
-    private final Set<UUID> actionBars = new HashSet<>();
+    private static final class State {
+        private BossBar bar;
+        private boolean barShown;
+        private String barText;
+        private float barProgress = -1F;
+        private boolean actionShown;
+    }
+
+    private final SHTempFly plugin;
+    private final Map<UUID, State> states = new ConcurrentHashMap<>();
 
     public DisplayService(SHTempFly plugin) {
         this.plugin = plugin;
+    }
+
+    private State state(Player player) {
+        return states.computeIfAbsent(player.getUniqueId(), id -> new State());
     }
 
     public void update(Player player, FlyUser user) {
         PluginConfig config = plugin.config();
         Messages messages = plugin.messages();
         boolean unlimited = user.unlimited();
+        long seconds = user.timeSeconds();
 
         // Plus de temps : on n'affiche pas un compteur a 0, on efface tout.
-        if (!unlimited && user.timeSeconds() <= 0L) {
+        if (!unlimited && seconds <= 0L) {
             hide(player);
             return;
         }
+        State state = state(player);
 
         if (config.actionBarEnabled() && (!unlimited || config.actionBarShowUnlimited())) {
-            String text = unlimited
-                ? messages.get("action-bar-unlimited")
-                : messages.get("action-bar", messages.timePlaceholders(user.timeSeconds()));
+            TimeTemplate template = unlimited ? null : messages.actionBar();
+            String text = unlimited ? messages.actionBarUnlimited() : template.render(seconds, messages::formatTime);
             if (!text.isEmpty()) {
+                // Le client efface la barre d'action au bout de quelques secondes : elle est renvoyée à chaque passe.
                 player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(text));
-                actionBars.add(player.getUniqueId());
+                state.actionShown = true;
             }
         } else {
-            clearActionBar(player);
+            clearActionBar(player, state);
         }
 
         if (config.bossBarEnabled() && (!unlimited || config.bossBarShowUnlimited())
             && config.bossBarShownIn(player.getWorld().getName())) {
-            String text = unlimited
-                ? messages.get("boss-bar-unlimited")
-                : messages.get("boss-bar", messages.timePlaceholders(user.timeSeconds()));
-            BossBar bar = bars.computeIfAbsent(player.getUniqueId(),
-                id -> Bukkit.createBossBar(text, config.bossBarColor(), config.bossBarStyle()));
-            bar.setTitle(text);
-            bar.setProgress(unlimited ? 1D : Math.min(1D, user.time() / config.bossBarFullAt()));
-            if (!bar.getPlayers().contains(player)) {
-                bar.addPlayer(player);
+            TimeTemplate template = unlimited ? null : messages.bossBar();
+            String text = unlimited ? messages.bossBarUnlimited() : template.render(seconds, messages::formatTime);
+            float progress = unlimited ? 1F : TimeRules.barProgress(user.time(), config.bossBarFullAt());
+            if (state.bar == null) {
+                state.bar = Bukkit.createBossBar(text, config.bossBarColor(), config.bossBarStyle());
+                state.barText = text;
+                state.barProgress = progress;
+                state.bar.setProgress(progress);
+            }
+            if (!text.equals(state.barText)) {
+                state.bar.setTitle(text);
+                state.barText = text;
+            }
+            if (progress != state.barProgress) {
+                state.bar.setProgress(progress);
+                state.barProgress = progress;
+            }
+            if (!state.barShown) {
+                state.bar.addPlayer(player);
+                state.barShown = true;
             }
         } else {
-            hideBossBar(player);
+            hideBossBar(player, state);
         }
     }
 
     public void hide(Player player) {
-        hideBossBar(player);
-        clearActionBar(player);
+        State state = states.get(player.getUniqueId());
+        if (state == null) {
+            return;
+        }
+        hideBossBar(player, state);
+        clearActionBar(player, state);
     }
 
     public void warn(Player player, long secondsLeft) {
@@ -93,33 +124,36 @@ public final class DisplayService {
     }
 
     public void remove(Player player) {
-        actionBars.remove(player.getUniqueId());
-        BossBar bar = bars.remove(player.getUniqueId());
-        if (bar != null) {
-            bar.removeAll();
+        State state = states.remove(player.getUniqueId());
+        if (state != null && state.bar != null) {
+            state.bar.removeAll();
         }
     }
 
     public void shutdown() {
-        bars.values().forEach(BossBar::removeAll);
-        bars.clear();
-        actionBars.clear();
+        states.values().forEach(state -> {
+            if (state.bar != null) {
+                state.bar.removeAll();
+            }
+        });
+        states.clear();
     }
 
     /**
      * Efface la barre d'action, mais une seule fois : la reenvoyer en boucle
      * ecraserait celle des autres plugins.
      */
-    private void clearActionBar(Player player) {
-        if (actionBars.remove(player.getUniqueId())) {
+    private void clearActionBar(Player player, State state) {
+        if (state.actionShown) {
+            state.actionShown = false;
             player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(""));
         }
     }
 
-    private void hideBossBar(Player player) {
-        BossBar bar = bars.get(player.getUniqueId());
-        if (bar != null && bar.getPlayers().contains(player)) {
-            bar.removePlayer(player);
+    private void hideBossBar(Player player, State state) {
+        if (state.barShown && state.bar != null) {
+            state.bar.removePlayer(player);
+            state.barShown = false;
         }
     }
 }

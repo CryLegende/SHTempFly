@@ -9,6 +9,7 @@ import org.Cry_Legende.sHTempFly.data.FlyStore;
 import org.Cry_Legende.sHTempFly.display.DisplayService;
 import org.Cry_Legende.sHTempFly.fly.FlyListener;
 import org.Cry_Legende.sHTempFly.fly.FlyManager;
+import org.Cry_Legende.sHTempFly.hook.LuckPermsHook;
 import org.Cry_Legende.sHTempFly.hook.PlaceholderHook;
 import org.Cry_Legende.sHTempFly.hook.SkyblockHook;
 import org.Cry_Legende.sHTempFly.util.YamlCheck;
@@ -25,6 +26,8 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.permissions.Permission;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -52,17 +55,19 @@ public final class SHTempFly extends JavaPlugin {
      * config.yml lu par FichierConfig (rendu par getConfig()).
      */
     private YamlConfiguration settings;
-    private PluginConfig config;
-    private Messages messages;
+    private volatile PluginConfig config;
+    private volatile Messages messages;
     private FlyStore storage;
     private ZoneService zones;
     private DisplayService display;
     private FlyManager flyManager;
     private SkyblockHook skyblock;
     private PlaceholderHook placeholders;
+    private LuckPermsHook luckPerms;
 
     @Override
     public void onEnable() {
+        declarePermissions();
         config = new PluginConfig(this);
         config.load();
 
@@ -87,6 +92,7 @@ public final class SHTempFly extends JavaPlugin {
         setupPlaceholders();
 
         flyManager = new FlyManager(this);
+        setupLuckPerms();
         getServer().getPluginManager().registerEvents(new FlyListener(this), this);
         AdminCommand adminCommand = new AdminCommand(this);
         register("fly", new FlyCommand(this, adminCommand));
@@ -104,6 +110,10 @@ public final class SHTempFly extends JavaPlugin {
         }
         if (placeholders != null) {
             placeholders.unregister();
+        }
+        if (luckPerms != null) {
+            luckPerms.close();
+            luckPerms = null;
         }
         if (storage != null) {
             storage.close();
@@ -139,8 +149,14 @@ public final class SHTempFly extends JavaPlugin {
     }
 
     private void reloadEverything() {
-        config.load();
-        messages.load();
+        // Nouveaux objets publiés d'un coup : les fils qui jouent pendant le rechargement lisent l'ancien ou le nouveau,
+        // jamais un état à moitié lu.
+        PluginConfig newConfig = new PluginConfig(this);
+        newConfig.load();
+        Messages newMessages = new Messages(this);
+        newMessages.load();
+        config = newConfig;
+        messages = newMessages;
         zones.setup();
         setupSkyblock();
         setupPlaceholders();
@@ -210,6 +226,38 @@ public final class SHTempFly extends JavaPlugin {
      */
     public SkyblockHook skyblock() {
         return skyblock;
+    }
+
+    /**
+     * Null si LuckPerms est absent : les droits des joueurs sont alors relus plus souvent.
+     */
+    public LuckPermsHook luckPerms() {
+        return luckPerms;
+    }
+
+    private void setupLuckPerms() {
+        if (getServer().getPluginManager().getPlugin("LuckPerms") == null) {
+            return;
+        }
+        try {
+            luckPerms = new LuckPermsHook(this);
+        } catch (Throwable throwable) {
+            luckPerms = null;
+            getLogger().warning("Hook LuckPerms indisponible : " + throwable);
+        }
+    }
+
+    /**
+     * Déclare les permissions de plugin.yml qui manquent : un plugin chargé à chaud ne les enregistre pas, et un
+     * droit non déclaré est refusé aux joueurs sans op.
+     */
+    private void declarePermissions() {
+        PluginManager manager = getServer().getPluginManager();
+        for (Permission permission : getPluginMeta().getPermissions()) {
+            if (manager.getPermission(permission.getName()) == null) {
+                manager.addPermission(permission);
+            }
+        }
     }
 
     private void setupSkyblock() {

@@ -54,6 +54,18 @@
 #  Aucune permission n'est nécessaire pour /fly : un joueur sans temps et sans
 #  permission illimitée se voit simplement refuser le vol.
 #
+#  Les droits shtempfly.fly.unlimited (et la liste fly.unlimited-permissions) et shtempfly.bypass sont gardés en
+#  mémoire par joueur : ils sont relus quand LuckPerms recalcule les données du joueur, au changement de monde ou
+#  de zone, et au plus tard après performance.permission-refresh-seconds. Un droit donné ou retiré prend donc
+#  effet dans la seconde qui suit avec LuckPerms (au plus 5 s avec un autre gestionnaire de droits).
+#
+# ---------------------------------------------------------------------
+#  TEMPS DE VOL
+# ---------------------------------------------------------------------
+#  Le temps de vol est une monnaie : tout gain (give, set, giveall, récompense reçue pendant le chargement du
+#  joueur) est écrit en base à la seconde suivante, le reste à la sauvegarde automatique, à la déconnexion, à
+#  l'arrêt et au rechargement. Une écriture qui échoue est refaite à la sauvegarde suivante.
+#
 # ---------------------------------------------------------------------
 #  PLACEHOLDERS (PlaceholderAPI)
 # ---------------------------------------------------------------------
@@ -117,6 +129,9 @@ fly:
   fall-damage-protection:
     enabled: true
     seconds: 8
+    # Tant que le joueur tombe encore après ce délai, l'immunité se prolonge jusqu'à son atterrissage, sans
+    # dépasser cette durée totale (secondes).
+    max-seconds: 60
     # "Safe login" : protège aussi le joueur qui se reconnecte en plein ciel,
     # le temps que ses données soient chargées et son vol rétabli.
     # Remplace la permission essentials.fly.safelogin.
@@ -128,6 +143,14 @@ fly:
   ignored-gamemodes:
     - 'SPECTATOR'
     - 'CREATIVE'
+
+performance:
+  # Les droits d'un joueur (fly illimité, bypass) sont gardés en mémoire : ils sont relus quand LuckPerms
+  # recalcule les données du joueur, au changement de monde ou de mode de zone, et au plus tard après ce délai
+  # (secondes). Sans LuckPerms, le délai est ramené à 5 s au maximum.
+  permission-refresh-seconds: 60
+  # La zone d'un joueur immobile n'est pas redemandée à WorldGuard avant ce délai (secondes). 0 : à chaque passe.
+  zone-cache-seconds: 5
 
 timer:
   # Le temps s'écoule tant que le joueur est connecté, même au sol ou AFK.

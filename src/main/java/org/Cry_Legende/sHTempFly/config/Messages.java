@@ -2,6 +2,7 @@ package org.Cry_Legende.sHTempFly.config;
 
 import org.Cry_Legende.sHTempFly.SHTempFly;
 import org.Cry_Legende.sHTempFly.util.Text;
+import org.Cry_Legende.sHTempFly.util.TimeTemplate;
 import org.Cry_Legende.sHTempFly.util.TimeUtil;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -14,9 +15,15 @@ import java.util.List;
  */
 public final class Messages {
 
+    private static final String DEFAULT_FORMAT = "{QUANTITY}{UNIT}";
+
     private final SHTempFly plugin;
 
-    private YamlConfiguration config;
+    private volatile YamlConfiguration config;
+    private volatile TimeTemplate bossBar = TimeTemplate.compile("");
+    private volatile TimeTemplate actionBar = TimeTemplate.compile("");
+    private volatile String bossBarUnlimited = "";
+    private volatile String actionBarUnlimited = "";
 
     private String prefixInfo = "";
     private String prefixSuccess = "";
@@ -52,6 +59,33 @@ public final class Messages {
         unitDays = text("time.units.days");
         timeInfinite = text("time.infinite");
         timeZero = text("time.zero");
+
+        // Affichages rafraîchis chaque seconde : découpés ici une fois pour toutes
+        bossBar = compile("boss-bar");
+        actionBar = compile("action-bar");
+        bossBarUnlimited = get("boss-bar-unlimited");
+        actionBarUnlimited = get("action-bar-unlimited");
+    }
+
+    private TimeTemplate compile(String path) {
+        String raw = config.getString(path);
+        return TimeTemplate.compile(raw == null ? "" : Text.color(applyPrefixes(raw)));
+    }
+
+    public TimeTemplate bossBar() {
+        return bossBar;
+    }
+
+    public TimeTemplate actionBar() {
+        return actionBar;
+    }
+
+    public String bossBarUnlimited() {
+        return bossBarUnlimited;
+    }
+
+    public String actionBarUnlimited() {
+        return actionBarUnlimited;
     }
 
     /**
@@ -145,7 +179,11 @@ public final class Messages {
         if (builder.length() > 0) {
             builder.append(timeSeparator);
         }
-        builder.append(timeFormat.replace("{QUANTITY}", String.valueOf(quantity)).replace("{UNIT}", unit));
+        if (DEFAULT_FORMAT.equals(timeFormat)) {
+            builder.append(quantity).append(unit);
+        } else {
+            builder.append(timeFormat.replace("{QUANTITY}", String.valueOf(quantity)).replace("{UNIT}", unit));
+        }
     }
 
     private String applyPrefixes(String input) {

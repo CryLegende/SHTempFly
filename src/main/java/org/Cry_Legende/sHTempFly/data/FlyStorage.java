@@ -114,19 +114,29 @@ public final class FlyStorage implements FlyStore {
 
     @Override
     public CompletableFuture<Void> saveAsync(FlyUser user) {
-        FlyUser snapshot = copy(user);
+        // Le drapeau est baisse avant la copie : un changement qui arrive entre les deux remet le joueur a ecrire
         user.clean();
-        return CompletableFuture.runAsync(() -> writeSingle(snapshot), io);
+        FlyUser snapshot = copy(user);
+        return CompletableFuture.runAsync(() -> {
+            if (!writeSingle(snapshot)) {
+                user.markDirty();
+            }
+        }, io);
     }
 
     /**
-     * Sauvegarde groupee en arriere plan.
+     * Sauvegarde groupee en arriere plan. Un joueur dont l'ecriture echoue reste a sauvegarder.
      */
     @Override
     public void saveAll(Collection<FlyUser> users) {
-        List<FlyUser> snapshots = snapshot(users);
+        List<FlyUser> originals = new ArrayList<>(users);
+        List<FlyUser> snapshots = snapshot(originals);
         if (!snapshots.isEmpty()) {
-            io.execute(() -> writeBatch(snapshots));
+            io.execute(() -> {
+                if (!writeBatch(snapshots)) {
+                    originals.forEach(FlyUser::markDirty);
+                }
+            });
         }
     }
 
@@ -140,7 +150,9 @@ public final class FlyStorage implements FlyStore {
             return;
         }
         try {
-            io.submit(() -> writeBatch(snapshots)).get(15, TimeUnit.SECONDS);
+            if (!io.submit(() -> writeBatch(snapshots)).get(15, TimeUnit.SECONDS)) {
+                plugin.getLogger().severe("La sauvegarde finale du temps de vol a echoue.");
+            }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
         } catch (ExecutionException | TimeoutException ex) {
@@ -151,8 +163,8 @@ public final class FlyStorage implements FlyStore {
     private List<FlyUser> snapshot(Collection<FlyUser> users) {
         List<FlyUser> snapshots = new ArrayList<>(users.size());
         for (FlyUser user : users) {
-            snapshots.add(copy(user));
             user.clean();
+            snapshots.add(copy(user));
         }
         return snapshots;
     }
@@ -163,7 +175,7 @@ public final class FlyStorage implements FlyStore {
         return snapshot;
     }
 
-    private void writeBatch(List<FlyUser> users) {
+    private boolean writeBatch(List<FlyUser> users) {
         try {
             connection.setAutoCommit(false);
             try (PreparedStatement statement = connection.prepareStatement(upsertSql())) {
@@ -174,8 +186,15 @@ public final class FlyStorage implements FlyStore {
                 statement.executeBatch();
             }
             connection.commit();
+            return true;
         } catch (SQLException ex) {
             plugin.getLogger().log(Level.SEVERE, "Echec de la sauvegarde groupee", ex);
+            try {
+                connection.rollback();
+            } catch (SQLException ignored) {
+                // la transaction est abandonnee avec la connexion
+            }
+            return false;
         } finally {
             try {
                 connection.setAutoCommit(true);
@@ -259,12 +278,14 @@ public final class FlyStorage implements FlyStore {
         }
     }
 
-    private void writeSingle(FlyUser user) {
+    private boolean writeSingle(FlyUser user) {
         try (PreparedStatement statement = connection.prepareStatement(upsertSql())) {
             bind(statement, user);
             statement.executeUpdate();
+            return true;
         } catch (SQLException ex) {
             plugin.getLogger().log(Level.SEVERE, "Echec de la sauvegarde de " + user.uuid(), ex);
+            return false;
         }
     }
 

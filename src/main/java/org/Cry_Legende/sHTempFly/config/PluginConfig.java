@@ -43,6 +43,9 @@ public final class PluginConfig {
     private float flySpeed = -1F;
     private boolean fallProtection = true;
     private int fallProtectionSeconds = 8;
+    private int fallProtectionMaxSeconds = 60;
+    private long permissionRefreshMillis = 60_000L;
+    private long zoneCacheMillis = 5_000L;
     private boolean safeLogin = true;
     private boolean respectOtherPlugins = true;
     private List<String> blockedMetadata = List.of("shparkour.active");
@@ -107,7 +110,10 @@ public final class PluginConfig {
         flySpeed = (float) config.getDouble("fly.speed", -1D);
         fallProtection = config.getBoolean("fly.fall-damage-protection.enabled", true);
         fallProtectionSeconds = config.getInt("fly.fall-damage-protection.seconds", 8);
+        fallProtectionMaxSeconds = Math.max(fallProtectionSeconds, config.getInt("fly.fall-damage-protection.max-seconds", 60));
         safeLogin = config.getBoolean("fly.fall-damage-protection.safe-login", true);
+        permissionRefreshMillis = Math.max(1, config.getInt("performance.permission-refresh-seconds", 60)) * 1000L;
+        zoneCacheMillis = Math.max(0, config.getInt("performance.zone-cache-seconds", 5)) * 1000L;
         respectOtherPlugins = config.getBoolean("fly.respect-other-plugins", true);
         blockedMetadata = config.isSet("fly.blocked-metadata")
             ? List.copyOf(config.getStringList("fly.blocked-metadata"))
@@ -280,6 +286,24 @@ public final class PluginConfig {
 
     public int fallProtectionSeconds() {
         return fallProtectionSeconds;
+    }
+
+    /**
+     * Durée maximale de l'immunité de chute, prolongée tant que le joueur tombe.
+     */
+    public int fallProtectionMaxSeconds() {
+        return fallProtectionMaxSeconds;
+    }
+
+    /**
+     * Délai de sûreté (ms) après lequel les droits d'un joueur sont relus même sans signal de LuckPerms.
+     */
+    public long permissionRefreshMillis() {
+        return permissionRefreshMillis;
+    }
+
+    public long zoneCacheMillis() {
+        return zoneCacheMillis;
     }
 
     public boolean safeLogin() {

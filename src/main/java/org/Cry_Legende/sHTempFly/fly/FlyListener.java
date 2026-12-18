@@ -50,7 +50,7 @@ public final class FlyListener implements Listener {
         if (!plugin.flyManager().needsRefresh(from, to)) {
             return;
         }
-        plugin.flyManager().refresh(event.getPlayer());
+        plugin.flyManager().refreshIfFree(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -60,6 +60,7 @@ public final class FlyListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onWorldChange(PlayerChangedWorldEvent event) {
+        plugin.flyManager().markPermissionsDirty(event.getPlayer().getUniqueId());
         plugin.flyManager().refreshLater(event.getPlayer());
     }
 

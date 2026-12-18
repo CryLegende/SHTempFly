@@ -56,7 +56,7 @@ public final class PlaceholderHook extends PlaceholderExpansion {
             case "flying" -> String.valueOf(player.isFlying());
             case "can_fly" -> String.valueOf(player.getAllowFlight());
             case "enabled" -> String.valueOf(user.flyEnabled());
-            case "zone" -> plugin.zones().resolve(player.getLocation()).mode().name();
+            case "zone" -> user.zoneMode().name();
             default -> null;
         };
     }

@@ -17,12 +17,21 @@ public final class ZoneService {
     private final SHTempFly plugin;
 
     private WorldGuardBridge worldGuard;
+    /**
+     * Change à chaque lecture de la configuration : les zones gardées en mémoire par joueur sont alors refaites.
+     */
+    private volatile int epoch;
 
     public ZoneService(SHTempFly plugin) {
         this.plugin = plugin;
     }
 
+    public int epoch() {
+        return epoch;
+    }
+
     public void setup() {
+        epoch++;
         worldGuard = null;
         if (!plugin.config().worldGuardEnabled()) {
             return;
