@@ -32,6 +32,7 @@ public final class PluginConfig {
     private boolean debug;
     private int autosaveInterval;
     private boolean overrideCommands = true;
+    private boolean tempFly = true;
 
     private List<String> unlimitedPermissions = List.of("shtempfly.fly.unlimited");
     private boolean unlimitedResetOnJoin = true;
@@ -96,6 +97,7 @@ public final class PluginConfig {
         debug = config.getBoolean("general.debug", false);
         autosaveInterval = config.getInt("general.autosave-interval", 300);
         overrideCommands = config.getBoolean("general.override-commands", true);
+        tempFly = config.getBoolean("general.temp-fly", true);
 
         unlimitedPermissions = List.copyOf(config.getStringList("fly.unlimited-permissions"));
         if (unlimitedPermissions.isEmpty()) {
@@ -236,6 +238,13 @@ public final class PluginConfig {
 
     public int autosaveInterval() {
         return autosaveInterval;
+    }
+
+    /**
+     * false : seul le double saut tourne (ni temps de vol, ni base de donnees, ni /fly). Lu au demarrage seulement.
+     */
+    public boolean tempFly() {
+        return tempFly;
     }
 
     public boolean overrideCommands() {

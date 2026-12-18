@@ -23,8 +23,9 @@
 #  /shtempfly set <joueur> <temps>      Définit le temps
 #  /shtempfly giveall <temps>           Ajoute du temps à tous (alias : addall)
 #  /shtempfly check <joueur>            Consulte un joueur    (alias : look)
-#  /shtempfly reload                    Recharge config + messages (un fichier illisible ne change rien ;
-#                                       general.override-commands demande un redémarrage)
+#  /shtempfly doublejump [joueur]       Explique le double saut d'un joueur (voir double-saut.yml)
+#  /shtempfly reload                    Recharge config + messages + double-saut.yml (un fichier illisible ne change
+#                                       rien ; general.override-commands et general.temp-fly demandent un redémarrage)
 #  Alias : /shtf  /flyadmin
 #
 #  Depuis la console, give, remove et set ne répondent qu'en cas d'erreur.
@@ -49,7 +50,13 @@
 #  shtempfly.admin.set       set
 #  shtempfly.admin.giveall   giveall (addall)
 #  shtempfly.admin.check     check (look) : "/tfly check <joueur>", pour les modérateurs
+#  shtempfly.admin.doublejump  doublejump
 #  shtempfly.admin.reload    reload
+#
+#  Double saut (double-saut.yml) :
+#  shtempfly.doublejump.bypass    Pas de double saut pour ce joueur (par défaut : op)
+#  shtempfly.doublejump.infinite  Sauts en l'air illimités (par défaut : op)
+#  shtempfly.doublejump.<n>       Palier de n sauts en l'air (le plus grand compte), ex. shtempfly.doublejump.2
 #
 #  Aucune permission n'est nécessaire pour /fly : un joueur sans temps et sans
 #  permission illimitée se voit simplement refuser le vol.
@@ -80,6 +87,10 @@
 # ---------------------------------------------------------------------
 
 general:
+  # true : le vol temporaire et illimité tourne (temps de vol, zones, base data.db, /fly).
+  # false : seul le double saut tourne (double-saut.yml) : aucune base, aucune minuterie, pas de /fly ni de
+  # placeholders. Lu au démarrage seulement.
+  temp-fly: true
   # Logs détaillés dans la console (uniquement pour diagnostiquer un souci).
   debug: false
   # Intervalle de sauvegarde automatique en base (secondes). -1 pour désactiver.
@@ -117,10 +128,10 @@ fly:
   max-height-margin: 3
   # true : zones, régions et îles vérifiées à chaque bloc parcouru au lieu de chaque chunk (plus coûteux).
   zone-check-per-block: false
-  # true : le fly accordé par un autre plugin (double saut...) n'est jamais coupé, seulement celui de SHTempFly
-  # ou un vol en cours.
+  # true : le fly accordé par un autre plugin n'est jamais coupé, seulement celui de SHTempFly ou un vol en cours.
+  # (Le double saut est géré par SHTempFly lui-même, voir double-saut.yml.)
   respect-other-plugins: true
-  # Metadata posées par d'autres plugins qui suspendent le vol, bypass compris (parcours SHParkour...).
+  # Metadata posées par d'autres plugins qui suspendent le vol et le double saut, bypass compris (parcours SHParkour...).
   blocked-metadata:
     - 'shparkour.active'
 

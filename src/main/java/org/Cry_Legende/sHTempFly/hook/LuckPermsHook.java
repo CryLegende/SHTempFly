@@ -6,9 +6,10 @@ import net.luckperms.api.event.EventSubscription;
 import net.luckperms.api.event.user.UserDataRecalculateEvent;
 import org.Cry_Legende.sHTempFly.SHTempFly;
 import org.Cry_Legende.sHTempFly.fly.FlyManager;
+import org.Cry_Legende.sHTempFly.jump.DoubleJump;
 
 /**
- * Signal de LuckPerms : les droits d'un joueur (fly illimité, bypass) sont relus seulement quand ses données sont
+ * Signal de LuckPerms : les droits d'un joueur (fly illimité, bypass, paliers du double saut) sont relus seulement quand ses données sont
  * recalculées, au lieu d'être demandés à chaque seconde. Cette classe n'est chargée que si LuckPerms est présent.
  */
 public final class LuckPermsHook {
@@ -22,6 +23,10 @@ public final class LuckPermsHook {
             FlyManager manager = plugin.flyManager();
             if (manager != null) {
                 manager.markPermissionsDirty(event.getUser().getUniqueId());
+            }
+            DoubleJump jump = plugin.doubleJump();
+            if (jump != null) {
+                jump.markPermissionsDirty(event.getUser().getUniqueId());
             }
         });
     }

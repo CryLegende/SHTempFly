@@ -92,6 +92,8 @@ admin:
   usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shtempfly &7<&e{SUBCOMMANDS}&7>'
   # /shtempfly reload : un fichier est illisible, l'ancienne configuration reste en place
   reload-error: '&7&l« &c&lSH &8&l» &7Rechargement annulé, &c{FILE} &7est illisible : &c{ERROR}'
+  # /shtempfly reload : general.temp-fly a changé (lu seulement au démarrage)
+  reload-restart-mode: '&7&l« &6&lSH &8&l» &7general.temp-fly ne se lit qu''au démarrage : &6redémarrage nécessaire &7pour le changer.'
   # /shtempfly reload : un réglage lu seulement au démarrage a changé
   reload-restart: '&7&l« &6&lSH &8&l» &7general.override-commands ne se lit qu''au démarrage : &6redémarrage nécessaire &7pour le changer.'
 
@@ -102,3 +104,26 @@ error:
   player-not-found: '&7&l« &c&lSH &8&l» &7Joueur introuvable : &f{ARG}'
   invalid-time: '&7&l« &c&lSH &8&l» &7Durée invalide : &f{ARG} &7(ex: 30m, 2h, 1j12h)'
   data-not-loaded: '&7&l« &c&lSH &8&l» &7Données en cours de chargement, réessaye.'
+
+# /shtempfly doublejump [joueur] : ce qui décide du double saut d'un joueur
+doublejump:
+  title: '&7&l« &e&lSH &8&l» &7Double saut de &e{PLAYER}'
+  inactive: '&7• Le double saut est &ccoupé &7sur ce serveur (enabled dans double-saut.yml)'
+  world: '&7• Monde &e{WORLD}&7 : {STATE}'
+  regions: '&7• Régions WorldGuard (&e{REGION}&7) : {STATE}'
+  regions-unchecked: '&7• Régions WorldGuard : &enon vérifiées &7(WorldGuard absent ou aucune zone configurée)'
+  jumps: '&7• Sauts en l''air autorisés : &e{AMOUNT}'
+  bypass: '&7• Bypass (double saut désactivé pour lui) : {STATE}'
+  flight-elsewhere: '&7• Vol géré ailleurs : &e{CAUSE}'
+  flight-free: '&7• Vol géré ailleurs : &anon'
+  armed: '&7• Double saut armé en ce moment : {STATE}'
+  allowed: '&aautorisé'
+  refused: '&crefusé'
+  'yes': '&aoui'
+  'no': '&cnon'
+  unlimited: 'illimité'
+  none: 'aucune'
+  cause-mode: 'mode créatif ou spectateur'
+  cause-fly: 'vol accordé par SHTempFly (le double appui fait décoller)'
+  cause-activity: 'activité en cours (parcours SHParkour : double saut coupé)'
+  console-player: '&7&l« &c&lSH &8&l» &cLa console doit indiquer un joueur&7 : &c/shtempfly doublejump <joueur>'

@@ -20,12 +20,17 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * /shtempfly give|remove|set|giveall|check|reload
+ * /shtempfly give|remove|set|giveall|check|doublejump|reload
  */
 public final class AdminCommand implements CommandExecutor, TabCompleter {
 
     public static final List<String> SUB_COMMANDS =
-        List.of("give", "remove", "set", "giveall", "check", "reload");
+        List.of("give", "remove", "set", "giveall", "check", "doublejump", "reload");
+
+    /**
+     * Sous-commandes qui parlent du temps de vol : absentes quand general.temp-fly est a false.
+     */
+    private static final List<String> FLY_SUB_COMMANDS = List.of("give", "remove", "set", "giveall", "check");
 
     /**
      * Tous les mots reconnus (anciens noms compris : add, take, addall, look) et la sous-commande à laquelle ils mènent.
@@ -37,6 +42,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         Map.entry("set", "set"),
         Map.entry("giveall", "giveall"), Map.entry("addall", "giveall"),
         Map.entry("check", "check"), Map.entry("look", "check"),
+        Map.entry("doublejump", "doublejump"),
         Map.entry("reload", "reload"));
 
     private static final String ADMIN_PERMISSION = "shtempfly.admin";
@@ -77,7 +83,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     private List<String> allowed(CommandSender sender) {
         List<String> out = new ArrayList<>();
         for (String sub : SUB_COMMANDS) {
-            if (canUse(sender, sub)) {
+            if (canUse(sender, sub) && (plugin.tempFlyOn() || !FLY_SUB_COMMANDS.contains(sub))) {
                 out.add(sub);
             }
         }
@@ -100,7 +106,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             usage(sender);
             return true;
         }
-        if (!canUse(sender, sub)) {
+        if (!canUse(sender, sub) || (!plugin.tempFlyOn() && FLY_SUB_COMMANDS.contains(sub))) {
             // une sous-commande hors de ses droits reste invisible, comme pour un joueur sans droit
             plugin.messages().send(sender, "error.no-permission");
             return true;
@@ -112,10 +118,35 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             case "set" -> modify(sender, args, Operation.SET);
             case "giveall" -> giveAll(sender, args);
             case "check" -> check(sender, args);
+            case "doublejump" -> doubleJump(sender, args);
             case "reload" -> plugin.reload(sender);
             default -> usage(sender);
         }
         return true;
+    }
+
+    /**
+     * /shtempfly doublejump [joueur] : ce qui decide du double saut d'un joueur.
+     */
+    private void doubleJump(CommandSender sender, String[] args) {
+        if (args.length > 2) {
+            usage(sender);
+            return;
+        }
+        Player target;
+        if (args.length == 2) {
+            target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) {
+                plugin.messages().send(sender, "error.player-not-found", "{ARG}", args[1]);
+                return;
+            }
+        } else if (sender instanceof Player self) {
+            target = self;
+        } else {
+            plugin.messages().send(sender, "doublejump.console-player");
+            return;
+        }
+        plugin.doubleJump().infoLines(target).forEach(sender::sendMessage);
     }
 
     private enum Operation {
@@ -285,7 +316,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             }
             return names;
         }
-        if (args.length == 3) {
+        if (args.length == 3 && List.of("give", "remove", "set").contains(canonical(args[0]))) {
             return List.of("30m", "1h", "1j");
         }
         return List.of();

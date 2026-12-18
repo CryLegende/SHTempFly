@@ -3,8 +3,11 @@ version: '${project.version}'
 main: org.Cry_Legende.sHTempFly.SHTempFly
 api-version: '1.21'
 author: Cry_Legende
-description: Gestion du fly temporaire et illimité (zones, îles, minijeux).
+description: Fly temporaire et illimité (zones, îles, minijeux) et double saut.
+# SHDoubleJump (retiré, fusionné ici) est listé pour que son éventuelle présence soit vue au démarrage :
+# le double saut reste alors coupé pour ne pas se battre avec lui.
 softdepend:
+  - SHDoubleJump
   - LuckPerms
   - WorldGuard
   - PlaceholderAPI
@@ -20,7 +23,7 @@ commands:
     aliases: [tf, tfly]
   shtempfly:
     description: Commandes d'administration du fly.
-    usage: /shtempfly <give|set|remove|giveall|check|reload>
+    usage: /shtempfly <give|set|remove|giveall|check|doublejump|reload>
     aliases: [shtf, flyadmin]
 
 permissions:
@@ -34,9 +37,10 @@ permissions:
     description: Ignore toutes les restrictions de zone.
     default: op
   shtempfly.admin:
-    description: Toutes les sous-commandes de /shtempfly et de /fly (give, remove, set, giveall, check, reload).
+    description: Toutes les sous-commandes de /shtempfly et de /fly (give, remove, set, giveall, check, doublejump, reload).
     default: op
     children:
+      shtempfly.admin.doublejump: true
       shtempfly.admin.give: true
       shtempfly.admin.remove: true
       shtempfly.admin.set: true
@@ -58,6 +62,20 @@ permissions:
   shtempfly.admin.check:
     description: Consulte le temps de fly d'un joueur (/shtempfly check, /tfly check) sans les autres commandes d'administration.
     default: op
-  shtempfly.admin.reload:
-    description: Recharger config.yml et messages.yml (/shtempfly reload).
+  shtempfly.admin.doublejump:
+    description: Voir pourquoi un joueur a ou n'a pas le double saut (/shtempfly doublejump).
     default: op
+  shtempfly.admin.reload:
+    description: Recharger config.yml, messages.yml et double-saut.yml (/shtempfly reload).
+    default: op
+  shtempfly.doublejump.bypass:
+    description: Pas de double saut pour ce joueur (ancien shdoublejump.bypass).
+    default: op
+  shtempfly.doublejump.infinite:
+    description: Nombre de sauts en l'air illimité (ancien shdoublejump.infinite).
+    default: op
+  # Paliers : shtempfly.doublejump.<n> (n entier) autorise n sauts en l'air, seul le plus grand compte. Les nœuds sont
+  # accordés par groupe, ils ne sont pas tous déclarés ici ; shtempfly.doublejump.2 sert d'exemple.
+  shtempfly.doublejump.2:
+    description: Palier de 2 sauts en l'air (forme générale shtempfly.doublejump.<n>, ancien shdoublejump.2)
+    default: false

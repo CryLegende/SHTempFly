@@ -12,6 +12,7 @@ import org.Cry_Legende.sHTempFly.fly.FlyManager;
 import org.Cry_Legende.sHTempFly.hook.LuckPermsHook;
 import org.Cry_Legende.sHTempFly.hook.PlaceholderHook;
 import org.Cry_Legende.sHTempFly.hook.SkyblockHook;
+import org.Cry_Legende.sHTempFly.jump.DoubleJump;
 import org.Cry_Legende.sHTempFly.util.YamlCheck;
 import org.Cry_Legende.sHTempFly.zone.ZoneService;
 import org.bukkit.Bukkit;
@@ -64,6 +65,11 @@ public final class SHTempFly extends JavaPlugin {
     private SkyblockHook skyblock;
     private PlaceholderHook placeholders;
     private LuckPermsHook luckPerms;
+    private DoubleJump doubleJump;
+    /**
+     * general.temp-fly lu au demarrage : false = seul le double saut tourne (ni base, ni minuteries, ni /fly).
+     */
+    private boolean tempFlyOn;
 
     @Override
     public void onEnable() {
@@ -74,34 +80,52 @@ public final class SHTempFly extends JavaPlugin {
         messages = new Messages(this);
         messages.load();
 
-        FlyStorage local = new FlyStorage(this);
-        try {
-            local.init();
-        } catch (SQLException ex) {
-            getLogger().log(Level.SEVERE, "Impossible d'initialiser la base de donnees, arret du plugin.", ex);
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
-        storage = local;
-
-        zones = new ZoneService(this);
-        zones.setup();
-
-        display = new DisplayService(this);
-        setupSkyblock();
-        setupPlaceholders();
-
-        flyManager = new FlyManager(this);
-        setupLuckPerms();
-        getServer().getPluginManager().registerEvents(new FlyListener(this), this);
+        tempFlyOn = config.tempFly();
+        doubleJump = new DoubleJump(this);
         AdminCommand adminCommand = new AdminCommand(this);
-        register("fly", new FlyCommand(this, adminCommand));
+        if (tempFlyOn) {
+            FlyStorage local = new FlyStorage(this);
+            try {
+                local.init();
+            } catch (SQLException ex) {
+                getLogger().log(Level.SEVERE, "Impossible d'initialiser la base de donnees, arret du plugin.", ex);
+                getServer().getPluginManager().disablePlugin(this);
+                return;
+            }
+            storage = local;
+
+            zones = new ZoneService(this);
+            zones.setup();
+
+            display = new DisplayService(this);
+            setupSkyblock();
+            setupPlaceholders();
+
+            flyManager = new FlyManager(this);
+        } else {
+            getLogger().info("general.temp-fly : false, le vol temporaire et illimité est coupé sur ce serveur "
+                + "(ni base de données, ni minuterie, ni /fly) ; seul le double saut tourne.");
+        }
+        setupLuckPerms();
+        if (tempFlyOn) {
+            getServer().getPluginManager().registerEvents(new FlyListener(this), this);
+            register("fly", new FlyCommand(this, adminCommand));
+        } else {
+            dropFlyCommands();
+        }
         register("shtempfly", adminCommand);
-        flyManager.start();
+        if (tempFlyOn) {
+            flyManager.start();
+        }
+        doubleJump.load();
     }
 
     @Override
     public void onDisable() {
+        if (doubleJump != null) {
+            // Avant le vol : allowFlight pose par le double saut est rendu
+            doubleJump.shutdown();
+        }
         if (flyManager != null) {
             flyManager.stop();
         }
@@ -125,7 +149,7 @@ public final class SHTempFly extends JavaPlugin {
      * configuration reste en mémoire et l'erreur est affichée avec le nom du fichier. Les données ne sont pas touchées.
      */
     public void reload(CommandSender sender) {
-        for (String name : List.of("config.yml", "messages.yml")) {
+        for (String name : List.of("config.yml", "messages.yml", "double-saut.yml")) {
             String error = YamlCheck.error(new File(getDataFolder(), name));
             if (error != null) {
                 getLogger().warning(name + " illisible, configuration inchangée : " + error);
@@ -134,8 +158,12 @@ public final class SHTempFly extends JavaPlugin {
             }
         }
         String restartBefore = restartSettings();
+        boolean tempFlyBefore = tempFlyOn;
         reloadEverything();
         messages.send(sender, "admin.reloaded");
+        if (config.tempFly() != tempFlyBefore) {
+            messages.send(sender, "admin.reload-restart-mode");
+        }
         if (!restartBefore.equals(restartSettings())) {
             messages.send(sender, "admin.reload-restart");
         }
@@ -157,14 +185,51 @@ public final class SHTempFly extends JavaPlugin {
         newMessages.load();
         config = newConfig;
         messages = newMessages;
-        zones.setup();
-        setupSkyblock();
-        setupPlaceholders();
-        flyManager.reschedule();
-        flyManager.markAllPermissionsDirty();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            flyManager.refresh(player);
+        if (tempFlyOn) {
+            zones.setup();
+            setupSkyblock();
+            setupPlaceholders();
+            flyManager.reschedule();
+            flyManager.markAllPermissionsDirty();
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                flyManager.refresh(player);
+            }
         }
+        doubleJump.load();
+    }
+
+    /**
+     * True si une activite en cours (parcours SHParkour...) suspend le vol et le double saut : le joueur porte une des
+     * metadata de fly.blocked-metadata. Aucune dependance de compilation.
+     */
+    public boolean isBlockedByActivity(Player player) {
+        for (String key : config.blockedMetadata()) {
+            if (player.hasMetadata(key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * True si le vol temporaire et illimite tourne sur ce serveur (general.temp-fly).
+     */
+    public boolean tempFlyOn() {
+        return tempFlyOn;
+    }
+
+    /**
+     * Le double saut (un seul objet par serveur, meme quand le vol temporaire est coupe).
+     */
+    public DoubleJump doubleJump() {
+        return doubleJump;
+    }
+
+    /**
+     * True si SHTempFly accorde le vol au joueur a cet instant (allowFlight est alors au vol, pas au double saut).
+     */
+    public boolean grantsFlight(Player player) {
+        return flyManager != null && flyManager.grantsFlight(player.getUniqueId());
     }
 
     /**
@@ -294,6 +359,19 @@ public final class SHTempFly extends JavaPlugin {
             placeholders = null;
             getLogger().warning("Hook PlaceholderAPI indisponible : " + throwable);
         }
+    }
+
+    /**
+     * Vol temporaire coupe : /fly, /tf et /tfly ne sont plus a nous. Ils sont retires de la table des commandes pour
+     * ne pas masquer ceux d'un autre plugin (Essentials...).
+     */
+    private void dropFlyCommands() {
+        PluginCommand command = getCommand("fly");
+        if (command == null || !(Bukkit.getCommandMap() instanceof SimpleCommandMap map)) {
+            return;
+        }
+        command.unregister(map);
+        map.getKnownCommands().values().removeIf(known -> known == command);
     }
 
     private void register(String name, Object handler) {

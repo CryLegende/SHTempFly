@@ -1,0 +1,57 @@
+##=====================================================================##
+#|                       SHTempFly - Double saut                       |#
+#|                                                                     |#
+#|  Un joueur en survie ou en aventure, dans un monde autorisé et hors |#
+#|  des régions WorldGuard exclues, peut sauter une nouvelle fois en   |#
+#|  l'air. Le double saut n'est pas un vol : il ne consomme rien.      |#
+##=====================================================================##
+#
+# C'est SHTempFly qui décide, au même endroit, qui a le droit de voler et ce
+# que vaut un double appui sur la touche de saut :
+#   - vol accordé (fly illimité, temps de vol)  -> le double appui fait décoller, le double saut se met en retrait ;
+#   - sinon, double saut armé                   -> le double appui fait sauter ;
+#   - sinon                                     -> rien (le vol refusé par une zone, un combat... reste refusé).
+# Pas de double saut en créatif, en spectateur, pendant une activité qui suspend le vol
+# (fly.blocked-metadata dans config.yml : parcours SHParkour...), pour un joueur avec shtempfly.doublejump.bypass.
+# Le double saut passe avant SHCombat : un joueur en combat peut sauter, pas voler.
+#
+# Commande : /shtempfly doublejump [joueur] explique le double saut d'un joueur (monde, régions, sauts permis,
+#            bypass, vol accordé). /shtempfly reload relit ce fichier.
+#
+# Permissions :
+#   shtempfly.doublejump.bypass    Pas de double saut pour ce joueur (par défaut : op).
+#   shtempfly.doublejump.infinite  Nombre de sauts en l'air illimité (par défaut : op).
+#   shtempfly.doublejump.<n>       Palier : n sauts en l'air (n entier, le plus grand compte), par exemple
+#                                  shtempfly.doublejump.2. Sans palier, un seul saut en l'air.
+#   shtempfly.admin.doublejump     /shtempfly doublejump (par défaut : op).
+#   Les droits sont gardés en mémoire par joueur, relus quand LuckPerms les recalcule, au changement de monde et
+#   au plus tard après performance.permission-refresh-seconds (config.yml).
+
+# true : le double saut tourne. false : aucun écouteur, rien n'est posé sur les joueurs.
+# (Écrit à true quand les réglages de l'ancien plugin SHDoubleJump ont été repris.)
+enabled: false
+
+# Liste des mondes où le double saut est autorisé
+worlds:
+  - world
+worlds-mode: "whitelist"  # ou "blacklist"
+
+# Liste des zones WorldGuard autorisées (les ID de région)
+worldguard-zones:
+  - spawn
+worldguard-zones-mode: "blacklist"  # ou "whitelist"
+
+jump:
+  # Puissance du saut (la composante Y de la vélocité)
+  power: 0.8
+  # Délai minimum entre double sauts en millisecondes
+  delay: 500
+  sound:
+    # Nom du son : clé du jeu (entity.ender_dragon.flap) ou ancien nom en capitales (ENTITY_ENDER_DRAGON_FLAP)
+    name: ENTITY_ENDER_DRAGON_FLAP
+    volume: 1.0
+    pitch: 1.0
+  particle:
+    # Nom de la particule : identifiant du jeu (cloud) ou nom en capitales (CLOUD)
+    name: CLOUD
+    count: 10

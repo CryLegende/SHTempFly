@@ -11,7 +11,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
-import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
@@ -36,11 +35,6 @@ public final class FlyManager {
      * Delai minimal avant de renvoyer au joueur le meme message d'etat de vol.
      */
     private static final long NOTIFY_COOLDOWN_MS = 3000L;
-
-    /**
-     * Metadata posee sur le joueur tant que SHTempFly lui accorde le vol.
-     */
-    public static final String FLIGHT_METADATA = "shtempfly.granted";
 
     private final SHTempFly plugin;
     private final Map<UUID, FlyUser> users = new ConcurrentHashMap<>();
@@ -115,9 +109,6 @@ public final class FlyManager {
         }
         if (saveTask != null) {
             saveTask.cancel();
-        }
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            player.removeMetadata(FLIGHT_METADATA, plugin);
         }
         long now = System.currentTimeMillis();
         users.values().forEach(user -> user.lastSeen(now));
@@ -268,7 +259,6 @@ public final class FlyManager {
         } else {
             plugin.display().remove(player);
         }
-        player.removeMetadata(FLIGHT_METADATA, plugin);
         if (grants != null) {
             // Donnees jamais chargees : les dons attendus partent directement en base
             writes.addAll(flushPending(player.getUniqueId(), grants));
@@ -509,7 +499,7 @@ public final class FlyManager {
 
         if (config.ignoredGameModes().contains(player.getGameMode())) {
             user.lastResult(FlyResult.UNMANAGED);
-            markGranted(player, user, false);
+            markGranted(user, false);
             plugin.display().hide(player);
             return;
         }
@@ -524,7 +514,7 @@ public final class FlyManager {
         user.zoneMode(zone.mode());
         if (zone.mode() == ZoneMode.UNMANAGED) {
             user.lastResult(FlyResult.UNMANAGED);
-            markGranted(player, user, false);
+            markGranted(user, false);
             plugin.display().hide(player);
             return;
         }
@@ -696,12 +686,7 @@ public final class FlyManager {
      * (voir fly.blocked-metadata dans config.yml). Aucune dependance de compilation.
      */
     public boolean isBlockedByActivity(Player player) {
-        for (String key : plugin.config().blockedMetadata()) {
-            if (player.hasMetadata(key)) {
-                return true;
-            }
-        }
-        return false;
+        return plugin.isBlockedByActivity(player);
     }
 
     private void apply(Player player, FlyUser user, FlyResult result, Location location) {
@@ -724,22 +709,33 @@ public final class FlyManager {
                 relaunch = config.autoEnableOnZoneExit() && previous != null && previous.denied()
                     && previous != FlyResult.DENIED_HEIGHT && isAirborne(player, location);
             }
-            markGranted(player, user, true);
+            // Le vol est accorde : allowFlight est a lui, le double saut se met en retrait (un seul endroit decide,
+            // ici). A faire avant un eventuel decollage force plus bas.
+            markGranted(user, true);
+            plugin.doubleJump().flightGranted(player);
         } else {
             // On ne coupe que ce qu'on a accorde nous-memes (ou un vol reellement en cours),
-            // sinon on casserait les plugins de double saut qui posent leur propre allowFlight.
+            // sinon on casserait le allowFlight d'un autre plugin (double saut compris : voir DoubleJump).
             boolean ours = user.granted() || player.isFlying() || !config.respectOtherPlugins();
+            boolean wasGranted = user.granted();
             if (player.getAllowFlight() && ours) {
                 // Le vol est coupé en l'air : en vol ou simplement au-dessus du vide (le joueur avait cessé de
                 // voler pour retomber), il ne doit pas payer la chute.
                 boolean airborne = player.isFlying() || isAirborne(player, location);
                 player.setFlying(false);
-                player.setAllowFlight(false);
+                // Au sol, si le double saut est du au joueur, allowFlight lui passe sans etre coupe puis rendu
+                if (!plugin.doubleJump().keepForJump(player, location)) {
+                    player.setAllowFlight(false);
+                }
                 if (airborne && config.fallProtection()) {
                     user.fallGraceUntil(System.currentTimeMillis() + config.fallProtectionSeconds() * 1000L);
                 }
             }
-            markGranted(player, user, false);
+            markGranted(user, false);
+            if (wasGranted) {
+                // Le vol vient de finir : le double saut reprend la main des l'atterrissage (au sol : tout de suite)
+                plugin.doubleJump().reevaluate(player);
+            }
         }
 
         if (result != previous) {
@@ -766,20 +762,19 @@ public final class FlyManager {
     }
 
     /**
-     * Marque (ou demarque) le joueur comme "vol accorde par SHTempFly".
-     * La metadata sert aux autres plugins, par exemple SHDoubleJump, pour savoir
-     * qui possede le allowFlight du joueur a cet instant.
+     * Retient que SHTempFly accorde (ou n'accorde plus) le vol au joueur : c'est l'etat que lit le double saut pour
+     * savoir a qui est allowFlight.
      */
-    private void markGranted(Player player, FlyUser user, boolean granted) {
-        if (user.granted() == granted) {
-            return;
-        }
+    private void markGranted(FlyUser user, boolean granted) {
         user.granted(granted);
-        if (granted) {
-            player.setMetadata(FLIGHT_METADATA, new FixedMetadataValue(plugin, Boolean.TRUE));
-        } else {
-            player.removeMetadata(FLIGHT_METADATA, plugin);
-        }
+    }
+
+    /**
+     * True si SHTempFly accorde le vol au joueur a cet instant.
+     */
+    public boolean grantsFlight(UUID uuid) {
+        FlyUser user = users.get(uuid);
+        return user != null && user.granted();
     }
 
     /**

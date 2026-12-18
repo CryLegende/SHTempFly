@@ -4,9 +4,9 @@
 
 # SHTempFly
 
-*Gestion du fly temporaire et illimité (zones, îles, minijeux).*
+*Fly temporaire et illimité (zones, îles, minijeux) et double saut.*
 
-<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
+<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale%20%C2%B7%20Lobby-3aa655?style=for-the-badge" alt="SkyHand Opale · Lobby">
 
 </div>
 
@@ -14,9 +14,9 @@
 
 ## Présentation
 
-Gestion du fly temporaire et illimité (zones, îles, minijeux).
+Fly temporaire et illimité (zones, îles, minijeux) et double saut. Depuis la 1.5.0, le double saut (ancien plugin SHDoubleJump) est une partie de SHTempFly : les deux jouent avec le même levier (`allowFlight`), c'est donc un seul code qui décide.
 
-Utilisé sur : **Opale**.
+Utilisé sur : **Opale · Lobby** (le lobby ne fait tourner que le double saut : `general.temp-fly: false`).
 
 ## Fonctionnement
 
@@ -27,9 +27,19 @@ Utilisé sur : **Opale**.
 - Le vol relancé à la sortie d'une zone interdite passe par l'évènement de décollage : un plugin qui refuse le vol à cet instant (combat) garde le joueur au sol.
 - La barre de boss et la barre d'action ne sont envoyées que lorsque leur texte change.
 
+## Double saut
+
+- **Un seul décideur.** Vol accordé (fly illimité, temps de vol) : `allowFlight` est au vol, le double appui fait décoller et le double saut se met en retrait. Sinon, si le double saut est dû au joueur (monde et région autorisés, survie ou aventure, pas de bypass), il est armé et le double appui fait sauter. Sinon rien : un vol refusé (zone, île, hauteur, combat) reste refusé. Le double saut ne reprend jamais un `allowFlight` qu'il n'a pas posé (créatif, spectateur, autre plugin).
+- **Réglages** dans `double-saut.yml` (mêmes clés que l'ancien `config.yml` de SHDoubleJump : `worlds`, `worldguard-zones`, `jump.*`), `enabled: false` par défaut. Au premier démarrage, si `double-saut.yml` manque et que `plugins/SHDoubleJump/config.yml` existe, ses réglages sont repris tels quels dans `double-saut.yml` (`enabled: true`) ; le dossier de l'ancien plugin n'est pas touché.
+- **Si SHDoubleJump est encore posé**, le double saut de SHTempFly reste coupé (avertissement dans la console) pour ne pas se battre avec lui.
+- **Droits** gardés en mémoire par joueur (comme `shtempfly.bypass`) et relus quand LuckPerms les recalcule. Un nœud refusé (`false`) ne compte plus pour un palier.
+- Le double saut passe avant SHCombat : un joueur en combat peut sauter, pas voler. Il se coupe pendant un parcours (`fly.blocked-metadata`), en créatif et en spectateur (`fly.ignored-gamemodes`).
+- **Mode lobby** : `general.temp-fly: false` coupe tout le vol temporaire (aucune base `data.db`, aucune minuterie, pas de `/fly` ni de placeholders). Seuls le double saut, `/shtempfly doublejump` et `/shtempfly reload` restent. Lu au démarrage.
+- `general.debug: true` écrit le coût du double saut par déplacement toutes les 20 000 mesures.
+
 ## Dépendances
 
-- Optionnelles : `LuckPerms`, `WorldGuard`, `PlaceholderAPI`, `SuperiorSkyblock2`
+- Optionnelles : `LuckPerms`, `WorldGuard`, `PlaceholderAPI`, `SuperiorSkyblock2` (`SHDoubleJump`, ancien plugin fusionné : sa présence coupe le double saut de SHTempFly)
 
 ## Commandes
 
@@ -39,7 +49,8 @@ Utilisé sur : **Opale**.
 | `/shtempfly give\|remove\|set <joueur> <temps>` | `/shtf`, `/flyadmin` | Ajoute, retire ou définit le temps de fly (anciens noms `add`, `take`, aussi sur `/fly` et ses alias). | `shtempfly.admin.give\|remove\|set` |
 | `/shtempfly giveall <temps>` | `/shtf`, `/flyadmin` | Ajoute du temps à tous les joueurs (ancien nom `addall`). | `shtempfly.admin.giveall` |
 | `/shtempfly check <joueur>` | `/shtf`, `/flyadmin` | Consulte le temps de fly d'un joueur (ancien nom `look`). | `shtempfly.admin.check` |
-| `/shtempfly reload` | `/shtf`, `/flyadmin` | Recharge `config.yml` et `messages.yml` (un fichier illisible ne change rien). | `shtempfly.admin.reload` |
+| `/shtempfly doublejump [joueur]` | `/shtf`, `/flyadmin` | Explique le double saut d'un joueur : monde, régions WorldGuard, sauts permis, bypass, vol accordé, armé ou non (remplace `/shdoublejump info`). | `shtempfly.admin.doublejump` |
+| `/shtempfly reload` | `/shtf`, `/flyadmin` | Recharge `config.yml`, `messages.yml` et `double-saut.yml` (un fichier illisible ne change rien). | `shtempfly.admin.reload` |
 
 ## Permissions
 
@@ -54,7 +65,11 @@ Utilisé sur : **Opale**.
 | `shtempfly.admin.set` | `/shtempfly set`. | `op` |
 | `shtempfly.admin.giveall` | `/shtempfly giveall` (ancien nom `addall`). | `op` |
 | `shtempfly.admin.check` | Seulement `check` (`/tfly check <joueur>`), pour les modérateurs. | `op` |
+| `shtempfly.admin.doublejump` | `/shtempfly doublejump`. | `op` |
 | `shtempfly.admin.reload` | `/shtempfly reload`. | `op` |
+| `shtempfly.doublejump.bypass` | Pas de double saut pour ce joueur (ancien `shdoublejump.bypass`). | `op` |
+| `shtempfly.doublejump.infinite` | Sauts en l'air illimités (ancien `shdoublejump.infinite`). | `op` |
+| `shtempfly.doublejump.<n>` | Palier : `n` sauts en l'air (entier, le plus grand compte), par exemple `shtempfly.doublejump.2` (ancien `shdoublejump.<n>`). Sans palier, un seul saut en l'air. | `false` |
 
 ## Configuration
 
@@ -63,6 +78,7 @@ Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'
 <pre>
 plugins/SHTempFly/
 ├── <a href="src/main/resources/config.yml">config.yml</a>
+├── <a href="src/main/resources/double-saut.yml">double-saut.yml</a>
 └── <a href="src/main/resources/messages.yml">messages.yml</a>
 </pre>
 
