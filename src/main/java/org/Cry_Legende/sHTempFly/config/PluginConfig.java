@@ -87,6 +87,14 @@ public final class PluginConfig {
     private boolean bossBarShowUnlimited;
     private Set<String> bossBarWorlds = Set.of();
 
+    private String voteSource = "";
+    private String votePath = "";
+    private int voteRefreshMinutes = 10;
+    private List<String> votePlaceholders = List.of();
+    private String voteAvailable = "";
+    private List<Long> voteMarker = List.of();
+    private String voteCommand = "";
+
     public PluginConfig(SHTempFly plugin) {
         this.plugin = plugin;
     }
@@ -179,6 +187,15 @@ public final class PluginConfig {
         Set<String> barWorlds = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         barWorlds.addAll(config.getStringList("display.boss-bar.worlds"));
         bossBarWorlds = barWorlds;
+
+        voteSource = config.getString("vote.source", "").trim();
+        votePath = config.getString("vote.path", "").trim();
+        voteRefreshMinutes = Math.max(1, config.getInt("vote.refresh-minutes", 10));
+        votePlaceholders = List.copyOf(config.getStringList("vote.available.placeholders"));
+        voteAvailable = config.getString("vote.available.value", "").trim();
+        long at = config.getInt("vote.at-seconds", 60);
+        voteMarker = at > 0 ? List.of(at) : List.of();
+        voteCommand = config.getString("vote.command", "").trim();
     }
 
     private <T extends Enum<T>> T parseEnum(Class<T> type, String raw, T fallback) {
@@ -397,6 +414,40 @@ public final class PluginConfig {
 
     public boolean skyblockApplyToUnlimited() {
         return skyblockApplyToUnlimited;
+    }
+
+    /** Adresse où lire ce que donne un vote ; vide : rien n'est proposé. */
+    public String voteSource() {
+        return voteSource;
+    }
+
+    public String votePath() {
+        return votePath;
+    }
+
+    public int voteRefreshMinutes() {
+        return voteRefreshMinutes;
+    }
+
+    public List<String> votePlaceholders() {
+        return votePlaceholders;
+    }
+
+    public String voteAvailable() {
+        return voteAvailable;
+    }
+
+    /** Temps de vol restant auquel un vote est proposé, seul de sa liste ; vide : jamais. */
+    public List<Long> voteMarker() {
+        return voteMarker;
+    }
+
+    public long voteAtSeconds() {
+        return voteMarker.isEmpty() ? 0L : voteMarker.get(0);
+    }
+
+    public String voteCommand() {
+        return voteCommand;
     }
 
     public boolean warningEnabled() {

@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHTempFly.hook;
 
+import me.clip.placeholderapi.PlaceholderAPI;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.Cry_Legende.sHTempFly.SHTempFly;
 import org.Cry_Legende.sHTempFly.data.FlyUser;
@@ -8,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Placeholders : %shtempfly_time%, %shtempfly_time_raw%, %shtempfly_unlimited%,
- * %shtempfly_flying%, %shtempfly_can_fly%, %shtempfly_zone%.
+ * %shtempfly_flying%, %shtempfly_can_fly%, %shtempfly_zone%, %shtempfly_vote%, %shtempfly_vote_minutes%.
  */
 public final class PlaceholderHook extends PlaceholderExpansion {
 
@@ -16,6 +17,11 @@ public final class PlaceholderHook extends PlaceholderExpansion {
 
     public PlaceholderHook(SHTempFly plugin) {
         this.plugin = plugin;
+    }
+
+    /** Texte dont les placeholders de tous les plugins sont lus pour ce joueur. */
+    public static String read(Player player, String text) {
+        return PlaceholderAPI.setPlaceholders(player, text);
     }
 
     @Override
@@ -40,6 +46,13 @@ public final class PlaceholderHook extends PlaceholderExpansion {
 
     @Override
     public String onPlaceholderRequest(Player player, @NotNull String params) {
+        // Ce que donne un vote est le même pour tous
+        if (params.equalsIgnoreCase("vote")) {
+            return plugin.votes().sentence();
+        }
+        if (params.equalsIgnoreCase("vote_minutes")) {
+            return String.valueOf(plugin.votes().minutes());
+        }
         if (player == null) {
             return "";
         }

@@ -27,6 +27,12 @@ Utilisé sur : **Opale · Lobby** (le lobby ne fait tourner que le double saut :
 - Le vol relancé à la sortie d'une zone interdite passe par l'évènement de décollage : un plugin qui refuse le vol à cet instant (combat) garde le joueur au sol.
 - La barre de boss et la barre d'action ne sont envoyées que lorsque leur texte change.
 
+## Proposer un vote
+
+- Quand il reste `vote.at-seconds` secondes de vol (60), le joueur reçoit une ligne à cliquer qui ouvre `/vote`, une fois par recharge de temps. Elle ne part que s'il peut voter maintenant (`vote.available` : l'un des placeholders donnés vaut la valeur attendue) et si un vote donne vraiment du vol.
+- Le nombre de minutes n'est recopié nulle part : il est lu là où la récompense du vote est réglée, dans la réponse JSON de `vote.source`, au bout du chemin `vote.path`, toutes les `vote.refresh-minutes` minutes et hors du fil principal. Il suit donc un double vote ou un changement de récompense tout seul. Une lecture ratée garde le dernier nombre et se dit une fois dans la console. Sans nombre, rien n'est proposé.
+- `%shtempfly_vote%` donne la phrase d'un menu, `%shtempfly_vote_minutes%` le nombre seul.
+
 ## Double saut
 
 - **Un seul décideur.** Vol accordé (fly illimité, temps de vol) : `allowFlight` est au vol, le double appui fait décoller et le double saut se met en retrait. Sinon, si le double saut est dû au joueur (monde et région autorisés, survie ou aventure, pas de bypass), il est armé et le double appui fait sauter. Sinon rien : un vol refusé (zone, île, hauteur, combat) reste refusé. Le double saut ne reprend jamais un `allowFlight` qu'il n'a pas posé (créatif, spectateur, autre plugin).
@@ -70,6 +76,17 @@ Utilisé sur : **Opale · Lobby** (le lobby ne fait tourner que le double saut :
 | `shtempfly.doublejump.bypass` | Pas de double saut pour ce joueur (ancien `shdoublejump.bypass`). | `op` |
 | `shtempfly.doublejump.infinite` | Sauts en l'air illimités (ancien `shdoublejump.infinite`). | `op` |
 | `shtempfly.doublejump.<n>` | Palier : `n` sauts en l'air (entier, le plus grand compte), par exemple `shtempfly.doublejump.2` (ancien `shdoublejump.<n>`). Sans palier, un seul saut en l'air. | `false` |
+
+## Placeholders
+
+| Placeholder | Valeur |
+|---|---|
+| `%shtempfly_time%` | Temps restant formaté, ou `Infini`. |
+| `%shtempfly_time_raw%` | Temps restant en secondes, `-1` si illimité. |
+| `%shtempfly_unlimited%`, `%shtempfly_enabled%`, `%shtempfly_flying%`, `%shtempfly_can_fly%` | `true` ou `false` : fly illimité, fly activé, en train de voler, vol autorisé ici. |
+| `%shtempfly_zone%` | Mode de la zone : `ALLOW`, `DENY`, `FREE` ou `UNMANAGED`. |
+| `%shtempfly_vote%` | Phrase de menu : le vol que donne un vote ; vide s'il n'en donne pas ou s'il n'est pas encore lu. |
+| `%shtempfly_vote_minutes%` | Ce nombre de minutes, `0` sinon. |
 
 ## Configuration
 

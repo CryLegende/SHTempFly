@@ -841,6 +841,9 @@ public final class FlyManager {
     }
 
     private void warn(Player player, long before, long after) {
+        if (TimeRules.crossedMarker(plugin.config().voteMarker(), before, after) >= 0L) {
+            plugin.votes().propose(player);
+        }
         if (!plugin.config().warningEnabled()) {
             return;
         }

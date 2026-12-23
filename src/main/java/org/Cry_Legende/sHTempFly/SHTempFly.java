@@ -14,6 +14,7 @@ import org.Cry_Legende.sHTempFly.hook.PlaceholderHook;
 import org.Cry_Legende.sHTempFly.hook.SkyblockHook;
 import org.Cry_Legende.sHTempFly.jump.DoubleJump;
 import org.Cry_Legende.sHTempFly.util.YamlCheck;
+import org.Cry_Legende.sHTempFly.vote.VoteOffer;
 import org.Cry_Legende.sHTempFly.zone.ZoneService;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -66,6 +67,7 @@ public final class SHTempFly extends JavaPlugin {
     private PlaceholderHook placeholders;
     private LuckPermsHook luckPerms;
     private DoubleJump doubleJump;
+    private VoteOffer votes;
     /**
      * general.temp-fly lu au demarrage : false = seul le double saut tourne (ni base, ni minuteries, ni /fly).
      */
@@ -98,6 +100,7 @@ public final class SHTempFly extends JavaPlugin {
             zones.setup();
 
             display = new DisplayService(this);
+            votes = new VoteOffer(this);
             setupSkyblock();
             setupPlaceholders();
 
@@ -116,6 +119,7 @@ public final class SHTempFly extends JavaPlugin {
         register("shtempfly", adminCommand);
         if (tempFlyOn) {
             flyManager.start();
+            votes.start();
         }
         doubleJump.load();
     }
@@ -125,6 +129,9 @@ public final class SHTempFly extends JavaPlugin {
         if (doubleJump != null) {
             // Avant le vol : allowFlight pose par le double saut est rendu
             doubleJump.shutdown();
+        }
+        if (votes != null) {
+            votes.stop();
         }
         if (flyManager != null) {
             flyManager.stop();
@@ -190,6 +197,7 @@ public final class SHTempFly extends JavaPlugin {
             setupSkyblock();
             setupPlaceholders();
             flyManager.reschedule();
+            votes.start();
             flyManager.markAllPermissionsDirty();
             for (Player player : Bukkit.getOnlinePlayers()) {
                 flyManager.refresh(player);
@@ -285,6 +293,20 @@ public final class SHTempFly extends JavaPlugin {
 
     public FlyManager flyManager() {
         return flyManager;
+    }
+
+    /**
+     * Le vol que rapporte un vote.
+     */
+    public VoteOffer votes() {
+        return votes;
+    }
+
+    /**
+     * Texte dont les placeholders sont lus pour le joueur ; inchangé sans PlaceholderAPI.
+     */
+    public String placeholders(Player player, String text) {
+        return placeholders == null ? text : PlaceholderHook.read(player, text);
     }
 
     /**

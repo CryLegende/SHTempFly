@@ -84,6 +84,8 @@
 #  %shtempfly_flying%        true / false — le joueur est en train de voler
 #  %shtempfly_can_fly%       true / false — le vol lui est autorisé ici
 #  %shtempfly_zone%          ALLOW / DENY / FREE / UNMANAGED
+#  %shtempfly_vote%          Phrase de menu : le vol que donne un vote (messages.yml, vote.menu), vide s'il n'en donne pas
+#  %shtempfly_vote_minutes%  Le même en minutes, 0 s'il n'en donne pas
 # ---------------------------------------------------------------------
 
 general:
@@ -193,6 +195,28 @@ timer:
     threshold-seconds: 5
     # ...le joueur perd Y secondes de fly.
     seconds-lost: 1
+
+# Proposer un vote : une ligne de chat à cliquer quand il reste peu de vol (messages.yml, vote), une fois par recharge de temps.
+# Elle ne part que si le joueur peut voter maintenant et si un vote donne vraiment du vol.
+vote:
+  # Où lire combien de minutes de vol donne un vote, là où la récompense est réglée : une adresse qui répond du JSON, et le
+  # chemin du nombre dans la réponse. Relu régulièrement ; une lecture ratée garde le dernier nombre. Adresse vide : rien n'est
+  # proposé et %shtempfly_vote% reste vide.
+  source: ''
+  path: 'vote.gains.fly'
+  refresh-minutes: 10
+  # Le joueur peut voter quand l'un de ces placeholders (PlaceholderAPI) vaut 'value'. Liste vide : toujours.
+  available:
+    placeholders:
+      - '%shreminders_next_vote1%'
+      - '%shreminders_next_vote2%'
+      - '%shreminders_next_vote3%'
+      - '%shreminders_next_vote4%'
+    value: 'none'
+  # Temps de vol restant (secondes) auquel la ligne part. 0 : jamais.
+  at-seconds: 60
+  # Commande lancée par le joueur qui clique. Vide : la ligne ne se clique pas.
+  command: '/vote'
 
 zones:
   # Mode appliqué à tout monde non listé ci-dessous.

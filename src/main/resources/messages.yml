@@ -79,6 +79,14 @@ warning:
   title: '&eFly'
   subtitle: '&fFin dans &e{TIME}'
 
+# Proposer un vote (section vote de config.yml). {TIME} : temps de vol qui reste · {GAIN} : vol que donne un vote
+vote:
+  reminder: '&7&l« &e&lSH &8&l» &7Il vous reste &e{TIME} &7de vol, un vote en donne &e{GAIN} &e[/vote]'
+  # Au survol de la ligne
+  hover: '&eCliquez pour voter'
+  # %shtempfly_vote%, pour un menu
+  menu: '&8• &7Un vote donne &e{GAIN} &7de vol'
+
 action-bar: '&7Il vous reste &e{TIME}&7 de vol restant'
 action-bar-unlimited: '&7Fly &eillimité'
 
