@@ -36,7 +36,7 @@ fly:
   enabled-other: '&7&l« &a&lSH &8&l» &7Fly de &f{PLAYER} &aactivé &7!'
   disabled-other: '&7&l« &6&lSH &8&l» &7Fly de &f{PLAYER} &6désactivé &7!'
   # Envoyé à un joueur en fly temporaire qui essaie de couper son fly.
-  toggle-denied: '&7&l« &6&lSH &8&l» &7Tu ne peux pas désactiver ton fly temporaire'
+  toggle-denied: '&7&l« &6&lSH &8&l» &7Vous ne pouvez pas désactiver votre fly temporaire'
   # Le joueur retrouve son fly en sortant d''une zone interdite.
   restored: '&7&l« &a&lSH &8&l» &7Vous pouvez à nouveau fly'
   out-of-time: '&7&l« &c&lSH &8&l» &7Vous n''avez plus de temps de fly'
