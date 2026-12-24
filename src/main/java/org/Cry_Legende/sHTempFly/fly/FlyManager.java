@@ -573,6 +573,18 @@ public final class FlyManager {
     }
 
     /**
+     * Le joueur change de monde et le double saut lui reprend allowFlight : s'il arrive en l'air (téléporté près d'un joueur qui
+     * vole), il ne paie pas la chute, comme après un vol coupé. isOnGround() vaut encore pour le monde d'avant à cet instant.
+     */
+    public void protectArrival(Player player) {
+        PluginConfig config = plugin.config();
+        FlyUser user = users.get(player.getUniqueId());
+        if (user != null && config.fallProtection() && player.getLocation().subtract(0, 1, 0).getBlock().isPassable()) {
+            user.fallGraceUntil(System.currentTimeMillis() + config.fallProtectionSeconds() * 1000L);
+        }
+    }
+
+    /**
      * Un joueur qui a perdu son vol en l'air reste protégé tant qu'il tombe, au lieu de perdre l'immunité au bout
      * d'un délai fixe (une chute de très haut durait plus longtemps que l'immunité). Le total reste borné.
      * Seule une vraie chute prolonge : l'eau, une échelle ou une monture remettent la distance de chute à zéro, le

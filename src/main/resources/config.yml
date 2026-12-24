@@ -140,7 +140,8 @@ fly:
   # Vitesse de vol appliquée par le plugin (0.1 à 1.0). -1 pour ne pas y toucher.
   speed: -1
 
-  # Empêche les dégâts de chute pendant X secondes après une perte de fly.
+  # Empêche les dégâts de chute pendant X secondes après une perte de fly, ou pour un joueur qui quitte un monde à
+  # double saut et arrive en l'air (téléporté près d'un joueur qui vole).
   fall-damage-protection:
     enabled: true
     seconds: 8

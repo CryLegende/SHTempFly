@@ -73,7 +73,11 @@ final class JumpListener implements Listener {
         DoubleJump.JumpState state = jump.state(player);
         jump.landed(state);
         state.permsDirty = true;
+        boolean armed = state.armed;
         jump.sync(player, state, player.getLocation());
+        if (armed && !player.getAllowFlight()) {
+            jump.plugin().flyManager().protectArrival(player);
+        }
     }
 
     /** Le mode de jeu change après l'évènement : le nouvel état est jugé au tick suivant. */
