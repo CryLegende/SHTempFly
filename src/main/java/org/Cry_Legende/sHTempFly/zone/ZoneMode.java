@@ -19,14 +19,13 @@ public enum ZoneMode {
      */
     UNMANAGED;
 
-    public static ZoneMode parse(String raw, ZoneMode fallback) {
-        if (raw == null) {
-            return fallback;
+    /** Le mode écrit dans la config, ou null s'il n'existe pas. */
+    public static ZoneMode parse(String raw) {
+        for (ZoneMode mode : values()) {
+            if (raw != null && mode.name().equalsIgnoreCase(raw.trim())) {
+                return mode;
+            }
         }
-        try {
-            return valueOf(raw.trim().toUpperCase());
-        } catch (IllegalArgumentException ex) {
-            return fallback;
-        }
+        return null;
     }
 }

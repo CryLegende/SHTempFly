@@ -45,7 +45,12 @@ public final class TimeUtil {
             if (multiplier < 0) {
                 return -1;
             }
-            total += value * multiplier;
+            try {
+                total = Math.addExact(total, Math.multiplyExact(value, multiplier));
+            } catch (ArithmeticException trop) {
+                // au-delà de ce qu'un nombre peut tenir, « donner » deviendrait « retirer »
+                return -1;
+            }
             found = true;
         }
         if (!found || consumed != cleaned.length()) {

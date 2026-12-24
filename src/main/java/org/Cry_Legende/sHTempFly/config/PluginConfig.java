@@ -152,7 +152,7 @@ public final class PluginConfig {
         offlineDecayThreshold = Math.max(0.05D, config.getDouble("timer.offline-decay.threshold-seconds", 5));
         offlineDecayLoss = Math.max(0D, config.getDouble("timer.offline-decay.seconds-lost", 1));
 
-        defaultMode = ZoneMode.parse(config.getString("zones.default-mode"), ZoneMode.ALLOW);
+        defaultMode = mode(config, "zones.default-mode", ZoneMode.ALLOW);
         globalRegions = readModes(config.getConfigurationSection("zones.regions"));
         worlds = readWorlds(config.getConfigurationSection("zones.worlds"));
 
@@ -221,13 +221,25 @@ public final class PluginConfig {
         return Map.copyOf(out);
     }
 
+    /** Mode d'une zone. Un mode mal écrit se dit dans la console : sans cela, « DENNY » autoriserait le vol sans que personne le sache. */
+    private ZoneMode mode(ConfigurationSection section, String key, ZoneMode fallback) {
+        String raw = section.getString(key);
+        ZoneMode mode = ZoneMode.parse(raw);
+        if (mode == null && raw != null) {
+            String where = section.getCurrentPath().isEmpty() ? key : section.getCurrentPath() + "." + key;
+            plugin.getLogger().warning("config.yml, " + where + " : mode « " + raw + " » inconnu (ALLOW, DENY, FREE ou UNMANAGED), "
+                + fallback + " est appliqué.");
+        }
+        return mode == null ? fallback : mode;
+    }
+
     private Map<String, ZoneMode> readModes(ConfigurationSection section) {
         if (section == null) {
             return Map.of();
         }
         Map<String, ZoneMode> out = new HashMap<>();
         for (String key : section.getKeys(false)) {
-            out.put(key.toLowerCase(Locale.ROOT), ZoneMode.parse(section.getString(key), ZoneMode.DENY));
+            out.put(key.toLowerCase(Locale.ROOT), mode(section, key, ZoneMode.DENY));
         }
         return Map.copyOf(out);
     }
@@ -242,7 +254,7 @@ public final class PluginConfig {
             if (worldSection == null) {
                 continue;
             }
-            ZoneMode mode = ZoneMode.parse(worldSection.getString("mode"), defaultMode);
+            ZoneMode mode = mode(worldSection, "mode", defaultMode);
             Map<String, ZoneMode> regions = readModes(worldSection.getConfigurationSection("regions"));
             out.put(worldName, new WorldZone(mode, regions));
         }

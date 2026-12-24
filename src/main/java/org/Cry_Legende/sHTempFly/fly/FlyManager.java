@@ -761,7 +761,12 @@ public final class FlyManager {
             // Hors des fils du serveur l'évènement ne peut pas être appelé : le joueur redécolle lui-même
             return false;
         }
-        return new PlayerToggleFlightEvent(player, true).callEvent();
+        try {
+            return new PlayerToggleFlightEvent(player, true).callEvent();
+        } catch (LinkageError changed) {
+            // Paper réserve la création de cet évènement : s'il la change, le joueur redécolle lui-même
+            return false;
+        }
     }
 
     /**

@@ -36,6 +36,15 @@ class TempsDeVolTest {
         assertEquals(-1, TimeUtil.parseSeconds("abc"));
         assertEquals(-1, TimeUtil.parseSeconds("10x"));
         assertEquals(-1, TimeUtil.parseSeconds(""));
+        assertEquals(-1, TimeUtil.parseSeconds("999999999999999999j"));
+        assertEquals(-1, TimeUtil.parseSeconds("9223372036854775807s 1s"));
+    }
+
+    @Test
+    void modesDeZone() {
+        assertEquals(ZoneMode.DENY, ZoneMode.parse(" deny "));
+        assertNull(ZoneMode.parse("DENNY"));
+        assertNull(ZoneMode.parse(null));
     }
 
     @Test
