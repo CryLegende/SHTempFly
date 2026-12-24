@@ -1,13 +1,14 @@
 package org.Cry_Legende.sHTempFly.display;
 
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.chat.TextComponent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
 import org.Cry_Legende.sHTempFly.SHTempFly;
 import org.Cry_Legende.sHTempFly.config.Messages;
 import org.Cry_Legende.sHTempFly.config.PluginConfig;
 import org.Cry_Legende.sHTempFly.data.FlyUser;
 import org.Cry_Legende.sHTempFly.util.TimeRules;
 import org.Cry_Legende.sHTempFly.util.TimeTemplate;
+import org.Cry_Legende.socle.Couleurs;
 import org.bukkit.Bukkit;
 import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
@@ -64,7 +65,7 @@ public final class DisplayService {
             String text = unlimited ? messages.actionBarUnlimited() : template.render(seconds, messages::formatTime);
             if (!text.isEmpty()) {
                 // Le client efface la barre d'action au bout de quelques secondes : elle est renvoyée à chaque passe.
-                player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(text));
+                player.sendActionBar(Couleurs.composant(text));
                 state.actionShown = true;
             }
         } else {
@@ -120,7 +121,8 @@ public final class DisplayService {
         if (title.isEmpty() && subtitle.isEmpty()) {
             return;
         }
-        player.sendTitle(title, subtitle, config.warningFadeIn(), config.warningStay(), config.warningFadeOut());
+        player.showTitle(Title.title(Couleurs.composant(title), Couleurs.composant(subtitle),
+            config.warningFadeIn(), config.warningStay(), config.warningFadeOut()));
     }
 
     public void remove(Player player) {
@@ -146,7 +148,7 @@ public final class DisplayService {
     private void clearActionBar(Player player, State state) {
         if (state.actionShown) {
             state.actionShown = false;
-            player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(""));
+            player.sendActionBar(Component.empty());
         }
     }
 

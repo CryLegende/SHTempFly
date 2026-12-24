@@ -28,7 +28,6 @@
 #   au plus tard après performance.permission-refresh-seconds (config.yml).
 
 # true : le double saut tourne. false : aucun écouteur, rien n'est posé sur les joueurs.
-# (Écrit à true quand les réglages de l'ancien plugin SHDoubleJump ont été repris.)
 enabled: false
 
 # Liste des mondes où le double saut est autorisé

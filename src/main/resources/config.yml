@@ -168,9 +168,8 @@ performance:
   zone-cache-seconds: 5
 
 timer:
-  # Le temps s'écoule tant que le joueur est connecté, même au sol ou AFK.
-  # Il ne s'écoule jamais : en zone DENY, en zone FREE, en gamemode ignoré,
-  # ou pour un joueur avec le fly illimité.
+  # Le temps s'écoule tant que le joueur est connecté, même au sol ou AFK. false : seulement quand il vole.
+  # Il ne s'écoule jamais en zone FREE, en gamemode ignoré, ou pour un joueur avec le fly illimité.
   drain-when-grounded: true
 
   # Le temps continue de s'écouler dans les zones où le fly est interdit (mode DENY)
@@ -185,7 +184,8 @@ timer:
   drain-multiplier:
     worlds:
       world_nether: 0.1
-    regions: {}
+    # Par région WorldGuard, écrite de la même façon (« arene: 0.0 »).
+    regions:
 
   # Perte de temps pendant que le joueur est hors ligne.
   # Calculée à la reconnexion, aucun impact sur les performances.
@@ -262,7 +262,7 @@ hooks:
     # Chaque chef d'île peut donc autoriser / interdire le fly par rôle,
     # visiteurs compris, depuis le menu de permissions habituel.
     #
-    # IMPORTANT : désactive la commande /is fly de SuperiorSkyblock2, sinon les deux
+    # IMPORTANT : la commande /is fly de SuperiorSkyblock2 doit être coupée, sinon les deux
     # plugins se battent pour activer / désactiver le vol.
     enabled: true
     # Nom de la permission d'île lue dans SuperiorSkyblock2.
@@ -277,7 +277,12 @@ display:
   warning:
     enabled: true
     # Paliers en secondes.
-    seconds: [60, 10, 3, 2, 1]
+    seconds:
+      - 60
+      - 10
+      - 3
+      - 2
+      - 1
     fade-in: 5
     stay: 30
     fade-out: 5
@@ -296,7 +301,7 @@ display:
     # Durée (secondes) correspondant à une barre pleine.
     full-at-seconds: 3600
     show-unlimited: false
-    # Mondes où la barre est affichée. Liste vide ([]) : tous les mondes.
+    # Mondes où la barre est affichée. Aucun monde : tous.
     # Le temps de vol continue de s'écouler selon la section 'timer', barre affichée ou non.
     worlds:
       - 'SuperiorWorld'

@@ -1,9 +1,9 @@
 package org.Cry_Legende.sHTempFly.config;
 
 import org.Cry_Legende.sHTempFly.SHTempFly;
-import org.Cry_Legende.sHTempFly.util.Text;
 import org.Cry_Legende.sHTempFly.util.TimeTemplate;
 import org.Cry_Legende.sHTempFly.util.TimeUtil;
+import org.Cry_Legende.socle.Couleurs;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -69,7 +69,7 @@ public final class Messages {
 
     private TimeTemplate compile(String path) {
         String raw = config.getString(path);
-        return TimeTemplate.compile(raw == null ? "" : Text.color(applyPrefixes(raw)));
+        return TimeTemplate.compile(raw == null ? "" : Couleurs.codes(applyPrefixes(raw)));
     }
 
     public TimeTemplate bossBar() {
@@ -105,14 +105,14 @@ public final class Messages {
         if (raw == null || raw.isEmpty()) {
             return "";
         }
-        return Text.color(applyPrefixes(replace(raw, placeholders)));
+        return Couleurs.codes(applyPrefixes(replace(raw, placeholders)));
     }
 
     public List<String> getList(String path, String... placeholders) {
         List<String> raw = config.getStringList(path);
         List<String> out = new ArrayList<>(raw.size());
         for (String line : raw) {
-            out.add(Text.color(applyPrefixes(replace(line, placeholders))));
+            out.add(Couleurs.codes(applyPrefixes(replace(line, placeholders))));
         }
         return out;
     }

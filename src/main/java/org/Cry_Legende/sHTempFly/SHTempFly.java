@@ -13,10 +13,11 @@ import org.Cry_Legende.sHTempFly.hook.LuckPermsHook;
 import org.Cry_Legende.sHTempFly.hook.PlaceholderHook;
 import org.Cry_Legende.sHTempFly.hook.SkyblockHook;
 import org.Cry_Legende.sHTempFly.jump.DoubleJump;
-import org.Cry_Legende.sHTempFly.util.YamlCheck;
 import org.Cry_Legende.sHTempFly.vote.VoteOffer;
 import org.Cry_Legende.sHTempFly.zone.ZoneService;
 import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.FichierYaml;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -24,20 +25,17 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.command.TabCompleter;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.permissions.Permission;
-import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,7 +74,7 @@ public final class SHTempFly extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        declarePermissions();
+        Socle.demarrer(this);
         config = new PluginConfig(this);
         config.load();
 
@@ -158,7 +156,7 @@ public final class SHTempFly extends JavaPlugin {
      */
     public void reload(CommandSender sender) {
         for (String name : List.of("config.yml", "messages.yml", "double-saut.yml")) {
-            String error = YamlCheck.error(new File(getDataFolder(), name));
+            String error = readError(name);
             if (error != null) {
                 getLogger().warning(name + " illisible, configuration inchangée : " + error);
                 messages.send(sender, "admin.reload-error", "{FILE}", name, "{ERROR}", error);
@@ -174,6 +172,21 @@ public final class SHTempFly extends JavaPlugin {
         }
         if (!restartBefore.equals(restartSettings())) {
             messages.send(sender, "admin.reload-restart");
+        }
+    }
+
+    /** Ce qui empêche de lire ce fichier (ligne et problème), ou null s'il se lit. */
+    private String readError(String name) {
+        Path file = getDataFolder().toPath().resolve(name);
+        try {
+            if (Files.isRegularFile(file)) {
+                FichierYaml.lire(name, Files.readString(file, StandardCharsets.UTF_8));
+            }
+            return null;
+        } catch (FichierYaml.Illisible e) {
+            return (e.ligne() > 0 ? "ligne " + e.ligne() + ", " : "") + e.probleme();
+        } catch (IOException e) {
+            return String.valueOf(e.getMessage());
         }
     }
 
@@ -255,20 +268,15 @@ public final class SHTempFly extends JavaPlugin {
     }
 
     /**
-     * Lit un fichier YAML du dossier du plugin et y ajoute les options nouvelles du jar. Un fichier illisible donne une
-     * configuration vide dont les valeurs viennent du jar ; /shtempfly reload vérifie les fichiers avant d'en arriver là.
+     * Lit un fichier YAML du dossier du plugin et y ajoute les options nouvelles du jar. Au démarrage, un fichier illisible laisse la
+     * place à celui du jar ; /shtempfly reload vérifie les fichiers avant d'en arriver là.
      */
     public YamlConfiguration loadYaml(String name, String... contents) {
         try {
             return FichierConfig.charger(this, name, contents);
         } catch (IOException | InvalidConfigurationException e) {
             getLogger().severe(name + " illisible, valeurs du jar utilisées : " + e.getMessage());
-            YamlConfiguration empty = new YamlConfiguration();
-            InputStream jar = getResource(name);
-            if (jar != null) {
-                empty.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(jar, StandardCharsets.UTF_8)));
-            }
-            return empty;
+            return YamlConfiguration.loadConfiguration(new InputStreamReader(getResource(name), StandardCharsets.UTF_8));
         }
     }
 
@@ -333,19 +341,6 @@ public final class SHTempFly extends JavaPlugin {
         } catch (Throwable throwable) {
             luckPerms = null;
             getLogger().warning("Hook LuckPerms indisponible : " + throwable);
-        }
-    }
-
-    /**
-     * Déclare les permissions de plugin.yml qui manquent : un plugin chargé à chaud ne les enregistre pas, et un
-     * droit non déclaré est refusé aux joueurs sans op.
-     */
-    private void declarePermissions() {
-        PluginManager manager = getServer().getPluginManager();
-        for (Permission permission : getPluginMeta().getPermissions()) {
-            if (manager.getPermission(permission.getName()) == null) {
-                manager.addPermission(permission);
-            }
         }
     }
 

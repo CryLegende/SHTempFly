@@ -32,19 +32,19 @@ fly:
   disabled: '&7&l« &6&lSH &8&l» &7Fly &6désactivé &7!'
   already-enabled: '&7&l« &a&lSH &8&l» &7Fly &aactivé &7!'
   already-disabled: '&7&l« &6&lSH &8&l» &7Fly &6désactivé &7!'
-  # Retour envoyé à l''admin qui active / désactive le fly de quelqu''un d''autre.
+  # Retour envoyé à celui qui active / désactive le fly d'un autre.
   enabled-other: '&7&l« &a&lSH &8&l» &7Fly de &f{PLAYER} &aactivé &7!'
   disabled-other: '&7&l« &6&lSH &8&l» &7Fly de &f{PLAYER} &6désactivé &7!'
   # Envoyé à un joueur en fly temporaire qui essaie de couper son fly.
   toggle-denied: '&7&l« &6&lSH &8&l» &7Vous ne pouvez pas désactiver votre fly temporaire'
-  # Le joueur retrouve son fly en sortant d''une zone interdite.
+  # Le joueur retrouve son fly en sortant d'une zone interdite.
   restored: '&7&l« &a&lSH &8&l» &7Vous pouvez à nouveau fly'
   out-of-time: '&7&l« &c&lSH &8&l» &7Vous n''avez plus de temps de fly'
 
 denied:
   zone: '&7&l« &6&lSH &8&l» &7Cette zone restreint le fly'
   height: '&7&l« &6&lSH &8&l» &7Vous volez trop haut'
-  island: '&7&l« &6&lSH &8&l» &7Cette île ne t''autorise pas le fly'
+  island: '&7&l« &6&lSH &8&l» &7Cette île ne vous autorise pas le fly'
   # Vol suspendu par une activité (fly.blocked-metadata dans config.yml). Vide : aucun message.
   activity: ''
 
@@ -67,7 +67,7 @@ grant:
   received: '&7&l« &a&lSH &8&l» &7Vous avez reçu &a{TIME} &7de temps de fly'
   lost: '&7&l« &c&lSH &8&l» &7Vous avez perdu &c{TIME} &7de temps de fly'
   decay: '&7&l« &e&lSH &8&l» &7Vous avez perdu &e{TIME} &7de fly en étant hors ligne'
-  # Retour envoyé à l''admin / à la console.
+  # Retour envoyé à celui qui a tapé la commande.
   given-other: '&7&l« &a&lSH &8&l» &f{PLAYER} &aa reçu &f{TIME}&a.'
   removed-other: '&7&l« &6&lSH &8&l» &f{PLAYER} &ca perdu &f{TIME}&c.'
   set-other: '&7&l« &a&lSH &8&l» &7Temps de &f{PLAYER} &7défini sur &e{TIME}&7.'
@@ -106,12 +106,12 @@ admin:
   reload-restart: '&7&l« &6&lSH &8&l» &7general.override-commands ne se lit qu''au démarrage : &6redémarrage nécessaire &7pour le changer.'
 
 error:
-  no-permission: '&7&l« &f&lSH &8&l» &fCommande inconnue, essayer autre chose.'
-  unknown-command: '&7&l« &f&lSH &8&l» &fCommande inconnue, essayer autre chose.'
+  no-permission: '&7&l« &f&lSH &8&l» &fCommande inconnue, essayez autre chose.'
+  unknown-command: '&7&l« &f&lSH &8&l» &fCommande inconnue, essayez autre chose.'
   player-only: '&7&l« &c&lSH &8&l» &7Cette commande est réservée aux joueurs.'
   player-not-found: '&7&l« &c&lSH &8&l» &7Joueur introuvable : &f{ARG}'
   invalid-time: '&7&l« &c&lSH &8&l» &7Durée invalide : &f{ARG} &7(ex: 30m, 2h, 1j12h)'
-  data-not-loaded: '&7&l« &c&lSH &8&l» &7Données en cours de chargement, réessaye.'
+  data-not-loaded: '&7&l« &c&lSH &8&l» &7Données en cours de chargement, réessayez.'
 
 # /shtempfly doublejump [joueur] : ce qui décide du double saut d'un joueur
 doublejump:

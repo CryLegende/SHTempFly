@@ -12,14 +12,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.permissions.PermissionAttachmentInfo;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.logging.Level;
 
 /**
  * Double saut : un joueur en survie ou en aventure peut sauter une fois de plus en l'air, dans les mondes et hors des
@@ -71,29 +69,12 @@ public final class DoubleJump {
     }
 
     /**
-     * Charge double-saut.yml (reprend d'abord les réglages de l'ancien plugin SHDoubleJump s'il en reste) et
-     * enregistre ou retire les écouteurs selon {@code enabled}.
+     * Charge double-saut.yml et enregistre ou retire les écouteurs selon {@code enabled}.
      */
     public void load() {
-        String template = null;
-        try (var in = plugin.getResource(DoubleJumpImport.FILE)) {
-            if (in != null) {
-                template = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-            }
-        } catch (java.io.IOException e) {
-            plugin.getLogger().log(Level.WARNING, DoubleJumpImport.FILE + " du jar illisible", e);
-        }
-        DoubleJumpImport.run(plugin.getDataFolder().getParentFile(), plugin.getDataFolder(), template, plugin.getLogger());
-        DoubleJumpConfig loaded = new DoubleJumpConfig(plugin.loadYaml(DoubleJumpImport.FILE), plugin.getLogger());
+        DoubleJumpConfig loaded = new DoubleJumpConfig(plugin.loadYaml("double-saut.yml"), plugin.getLogger());
         config = loaded;
         boolean wanted = loaded.enabled();
-        Plugin old = Bukkit.getPluginManager().getPlugin(DoubleJumpImport.OLD_FOLDER);
-        // Chargé suffit : l'ancien plugin peut n'être activé qu'après SHTempFly (chacun est softdepend de l'autre)
-        if (wanted && old != null) {
-            plugin.getLogger().warning("Le plugin " + DoubleJumpImport.OLD_FOLDER + " est encore posé : le double saut de SHTempFly "
-                + "reste coupé pour ne pas se battre avec lui. Retirez " + DoubleJumpImport.OLD_FOLDER + ".");
-            wanted = false;
-        }
         worldGuard = null;
         if (wanted && loaded.hasZones() && Bukkit.getPluginManager().getPlugin("WorldGuard") != null
             && plugin.config().worldGuardEnabled()) {
