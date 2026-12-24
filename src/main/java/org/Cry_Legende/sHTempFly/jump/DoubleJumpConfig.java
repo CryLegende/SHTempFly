@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHTempFly.jump;
 
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.configuration.file.FileConfiguration;

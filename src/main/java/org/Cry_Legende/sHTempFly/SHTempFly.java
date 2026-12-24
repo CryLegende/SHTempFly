@@ -16,6 +16,7 @@ import org.Cry_Legende.sHTempFly.jump.DoubleJump;
 import org.Cry_Legende.sHTempFly.util.YamlCheck;
 import org.Cry_Legende.sHTempFly.vote.VoteOffer;
 import org.Cry_Legende.sHTempFly.zone.ZoneService;
+import org.Cry_Legende.socle.FichierConfig;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
