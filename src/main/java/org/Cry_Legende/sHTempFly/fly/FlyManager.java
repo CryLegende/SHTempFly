@@ -99,7 +99,7 @@ public final class FlyManager {
         tickTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, TICK_PERIOD, TICK_PERIOD);
         int autosave = plugin.config().autosaveInterval();
         saveTask = autosave > 0
-            ? Bukkit.getScheduler().runTaskTimer(plugin, this::saveDirty, autosave * 20L, autosave * 20L)
+            ? Bukkit.getScheduler().runTaskTimer(plugin, () -> save(plugin.config().offlineDecay()), autosave * 20L, autosave * 20L)
             : null;
     }
 
@@ -180,13 +180,9 @@ public final class FlyManager {
         UUID uuid = player.getUniqueId();
         // isOnline() vaut aussi true pour l'objet d'une session terminee si le joueur s'est deja reconnecte :
         // ces donnees-la sont perimees, le chargement de la nouvelle session suit.
-        Player current = Bukkit.getPlayer(uuid);
-        if (current != player) {
-            if (current == null) {
-                // Seule la derniere connexion est ecrite : reecrire le temps lu ici effacerait
-                // un don hors ligne enregistre entre-temps.
-                plugin.storage().touchLastSeen(uuid, player.getName(), System.currentTimeMillis());
-            }
+        // Rien n'est écrit pour un joueur déjà reparti : son temps n'a pas bougé, et noter cette visite effacerait la
+        // perte de tout le temps passé hors ligne avant elle.
+        if (Bukkit.getPlayer(uuid) != player) {
             return;
         }
         user.name(player.getName());
@@ -207,7 +203,6 @@ public final class FlyManager {
             // Le départ a pu passer pendant cette lecture : la déconnexion a déjà rangé les dons en attente, un joueur
             // remis dans la liste après elle ne serait plus jamais retiré et écraserait leur écriture.
             if (!player.isConnected()) {
-                plugin.storage().touchLastSeen(uuid, player.getName(), System.currentTimeMillis());
                 return;
             }
             users.put(uuid, user);
@@ -429,17 +424,23 @@ public final class FlyManager {
         return target;
     }
 
-    public void saveDirty() {
-        List<FlyUser> dirty = new ArrayList<>();
+    /**
+     * Écrit les joueurs dont quelque chose a changé.
+     *
+     * @param seen écrit aussi ceux qui ont du temps sans en consommer : après un plantage, leur perte hors ligne se compte
+     *             depuis leur dernière présence connue, pas depuis leur arrivée
+     */
+    private void save(boolean seen) {
+        List<FlyUser> toSave = new ArrayList<>();
         for (FlyUser user : users.values()) {
-            if (user.dirty()) {
-                dirty.add(user);
+            if (user.dirty() || seen && user.losesOffline()) {
+                toSave.add(user);
             }
         }
-        if (!dirty.isEmpty()) {
+        if (!toSave.isEmpty()) {
             long now = System.currentTimeMillis();
-            dirty.forEach(user -> user.lastSeen(now));
-            plugin.storage().saveAll(dirty);
+            toSave.forEach(user -> user.lastSeen(now));
+            plugin.storage().saveAll(toSave);
         }
     }
 
@@ -456,7 +457,7 @@ public final class FlyManager {
         }
         if (urgentSave) {
             urgentSave = false;
-            saveDirty();
+            save(false);
         }
         if (measure) {
             benchNanos += System.nanoTime() - started;
@@ -855,7 +856,7 @@ public final class FlyManager {
 
     private void applyOfflineDecay(Player player, FlyUser user) {
         PluginConfig config = plugin.config();
-        if (!config.offlineDecay() || user.unlimited() || user.lastSeen() <= 0L || user.time() <= 0D) {
+        if (!config.offlineDecay() || !user.losesOffline() || user.lastSeen() <= 0L) {
             return;
         }
         double offlineSeconds = (System.currentTimeMillis() - user.lastSeen()) / 1000D;

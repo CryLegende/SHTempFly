@@ -143,6 +143,11 @@ public final class FlyUser {
         return dirty;
     }
 
+    /** Du temps qui diminue pendant les absences : ni vide, ni gelé par le vol illimité. */
+    public boolean losesOffline() {
+        return !unlimited && time() > 0D;
+    }
+
     public void clean() {
         this.dirty = false;
     }

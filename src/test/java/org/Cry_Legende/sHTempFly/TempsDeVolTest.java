@@ -49,6 +49,15 @@ class TempsDeVolTest {
     }
 
     @Test
+    void seulUnTempsQuiCourtDiminueHorsLigne() {
+        assertTrue(user(10D).losesOffline());
+        assertFalse(user(0D).losesOffline());
+        FlyUser illimite = user(10D);
+        illimite.unlimited(true);
+        assertFalse(illimite.losesOffline());
+    }
+
+    @Test
     void ecritureEnBaseRemiseSiEchec() {
         FlyUser user = user(10D);
         user.clean();

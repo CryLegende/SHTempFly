@@ -92,26 +92,6 @@ public final class FlyStorage implements FlyStore {
         }, io);
     }
 
-    /**
-     * Met a jour la derniere connexion sans toucher au temps : un don hors ligne a pu etre ecrit
-     * depuis la lecture (joueur deconnecte avant la fin du chargement).
-     */
-    @Override
-    public void touchLastSeen(UUID uuid, String name, long lastSeen) {
-        io.execute(() -> {
-            try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO fly_users (uuid, name, last_seen) VALUES (?, ?, ?) "
-                    + "ON CONFLICT(uuid) DO UPDATE SET name = excluded.name, last_seen = excluded.last_seen")) {
-                statement.setString(1, uuid.toString());
-                statement.setString(2, name);
-                statement.setLong(3, lastSeen);
-                statement.executeUpdate();
-            } catch (SQLException ex) {
-                plugin.getLogger().log(Level.SEVERE, "Echec de la sauvegarde de " + uuid, ex);
-            }
-        });
-    }
-
     @Override
     public CompletableFuture<Void> saveAsync(FlyUser user) {
         // Le drapeau est baisse avant la copie : un changement qui arrive entre les deux remet le joueur a ecrire

@@ -16,11 +16,6 @@ public interface FlyStore {
     CompletableFuture<FlyUser> load(UUID uuid, String name);
 
     /**
-     * Met à jour la dernière connexion sans toucher au temps.
-     */
-    void touchLastSeen(UUID uuid, String name, long lastSeen);
-
-    /**
      * Sauvegarde un joueur ; le futur se termine une fois l'écriture faite.
      */
     CompletableFuture<Void> saveAsync(FlyUser user);
