@@ -16,7 +16,6 @@ import org.Cry_Legende.sHTempFly.jump.DoubleJump;
 import org.Cry_Legende.sHTempFly.vote.VoteOffer;
 import org.Cry_Legende.sHTempFly.zone.ZoneService;
 import org.Cry_Legende.socle.FichierConfig;
-import org.Cry_Legende.socle.FichierYaml;
 import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -34,8 +33,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -177,14 +174,12 @@ public final class SHTempFly extends JavaPlugin {
 
     /** Ce qui empêche de lire ce fichier (ligne et problème), ou null s'il se lit. */
     private String readError(String name) {
-        Path file = getDataFolder().toPath().resolve(name);
         try {
-            if (Files.isRegularFile(file)) {
-                FichierYaml.lire(name, Files.readString(file, StandardCharsets.UTF_8));
-            }
+            FichierConfig.lire(getDataFolder().toPath().resolve(name));
             return null;
-        } catch (FichierYaml.Illisible e) {
-            return (e.ligne() > 0 ? "ligne " + e.ligne() + ", " : "") + e.probleme();
+        } catch (InvalidConfigurationException e) {
+            // la cause dit la ligne et le problème sans répéter le nom du fichier
+            return e.getCause().getMessage();
         } catch (IOException e) {
             return String.valueOf(e.getMessage());
         }
