@@ -1,9 +1,9 @@
 package org.Cry_Legende.sHTempFly.hook;
 
-import me.clip.placeholderapi.PlaceholderAPI;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.Cry_Legende.sHTempFly.SHTempFly;
 import org.Cry_Legende.sHTempFly.data.FlyUser;
+import org.Cry_Legende.socle.Variables;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
@@ -21,7 +21,7 @@ public final class PlaceholderHook extends PlaceholderExpansion {
 
     /** Texte dont les placeholders de tous les plugins sont lus pour ce joueur. */
     public static String read(Player player, String text) {
-        return PlaceholderAPI.setPlaceholders(player, text);
+        return Variables.remplacer(player, text);
     }
 
     @Override
