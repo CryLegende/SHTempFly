@@ -93,6 +93,11 @@ public final class FlyCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (!user.unlimited() && !plugin.config().temporaryCanToggle()) {
+            // Sans temps de vol, rien à désactiver : le dire tel quel
+            if (user.timeSeconds() <= 0) {
+                plugin.messages().send(player, "fly.out-of-time");
+                return true;
+            }
             plugin.messages().send(player, "fly.toggle-denied");
             showBalance(player, user);
             return true;
